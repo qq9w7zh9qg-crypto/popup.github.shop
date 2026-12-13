@@ -217,27 +217,39 @@ function art(cat,n){n=Math.abs(n|0);const K='#1e1b24',H='#ffffff';
  return `<svg viewBox="0 0 200 200" aria-hidden="true"><defs><filter id="ds" x="-10%" y="-10%" width="130%" height="130%"><feDropShadow dx="5" dy="7" stdDeviation="1.2" flood-color="#1e1b24" flood-opacity=".22"/></filter><pattern id="gp" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#ffffff" stroke-opacity=".6" stroke-width="1"/></pattern></defs><rect width="200" height="200" fill="${BG[0]}"/><rect width="200" height="200" fill="url(#gp)"/><circle cx="100" cy="104" r="78" fill="${BG[1]}"/><g transform="translate(14 14) scale(.86)" filter="url(#ds)" stroke="${K}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">${g[cat]}</g></svg>`}
 
 let uid=100;
-const S={view:'seller',user:'cratedigger_den',cat:null,quiz:{step:0,cat:null,mode:'both',zip:'80302',ship:null,samples:true},tagPhoto:null,tagOk:false,published:false,items:[],offers:[],orders:[],cart:[],offerOpen:null,paid:null,resetArm:false};
+const S={view:'seller',user:'cratedigger_den',cat:null,quiz:{step:0,cat:null,mode:'both',zip:'80302',ship:null,samples:true,places:['reddit','facebook']},places:['reddit'],shareTab:'reddit',tagPhoto:null,tagOk:false,published:false,items:[],offers:[],orders:[],cart:[],offerOpen:null,paid:null,resetArm:false};
 const C=()=>CATS[S.cat];
 const item=id=>S.items.find(i=>i.id===id);
 const ship=n=>n?C().base+(n-1)*C().add:0;
 const head=i=>C().head(i),specs=i=>C().specs(i).filter(Boolean);
 
-function startShop(){const q=S.quiz;S.cat=q.cat;S.ship=q.ship||C().ship[0];S.zip=q.zip;S.mode=q.mode;
+const PLACES={
+ reddit:{name:'Reddit',sub:'Trading subs like r/VinylCollectors or r/Watchexchange',rep:'142 confirmed trades on Reddit',tip:'Uses the usual [WTS] title format. Partner subs approve shop links in sale posts.'},
+ facebook:{name:'Facebook groups',sub:'Buy, sell and trade groups',rep:'Group member since 2021',tip:'Some groups block links in posts. If yours does, post the photos and put the link in the first comment.'},
+ forum:{name:'Forums',sub:'Hobby forums with feedback threads',rep:'+58 forum feedback',tip:'Written in BBCode, which most forums use. Add the link to your feedback thread before posting.'},
+ discord:{name:'Discord',sub:'Server marketplace channels',rep:'Verified seller in 2 servers',tip:'Post in the server\'s marketplace or for-sale channel.'}};
+const plural=n=>n==='knife'?'knives':/(ch|sh)$/.test(n)?n+'es':n+'s';
+function post(k){const live=S.items.filter(i=>i.status!=='sold'&&i.price>0),n=live.length,w=n===1?C().noun:plural(C().noun),L='https://'+link(),top=live.slice(0,3).map(i=>head(i)+' ('+i.grade+') $'+i.price);
+ if(k==='reddit')return `[WTS] [USA] [H] ${n} ${w}: ${top.slice(0,2).join(', ')} and more [W] PayPal\n\nTimestamp, photos and full list with grades: ${L}\n\nBuy it now or send an offer in the shop. Payments are held until delivery, and multiples ship together.`;
+ if(k==='facebook')return `Selling ${n} ${w}, all graded and photographed.\n\n${top.map(x=>'- '+x).join('\n')}\n\nEverything else, plus buy it now or offers, is here: ${L}\nYour payment is held until your order arrives. Combined shipping on multiples.`;
+ if(k==='forum')return `[b]FS: ${n} ${w}[/b]\n\n${top.map(x=>'[*] '+x).join('\n')}\n\nFull list, photos and timestamp: [url=${L}]my shop[/url]\nPayments held until delivery. Feedback: [url=YOUR-FEEDBACK-THREAD]my feedback thread[/url]`;
+ return `Selling ${n} ${w} (${top[0]||''} and more). Buy it now or offer: ${L} Payments held until delivery.`}
+function startShop(){const q=S.quiz;S.cat=q.cat;S.ship=q.ship||C().ship[0];S.zip=q.zip;S.mode=q.mode;S.places=q.places.length?q.places:['reddit'];S.shareTab=S.places[0];
  S.items=q.samples?C().samples.map((s,n)=>({...s,id:++uid,offers:q.mode!=='bin',hue:n+Object.keys(CATS).indexOf(S.cat),status:'available'})):[];
  S.offers=[];S.orders=[];S.cart=[];
  if(q.samples&&S.items.length>3){const off=S.items[3];off.offers=true;S.offers.push({id:++uid,itemId:off.id,buyer:'groove_hound',amount:Math.round(off.price*.85),status:'pending'});
   const so=S.items[2];so.status='sold';S.orders.push({id:++uid,buyer:'side_b_sam',addr:{name:'Sam Ortiz',line1:'412 Alder St Apt 3',city:'Portland',st:'OR',zip:'97205'},items:[{itemId:so.id,price:so.price}],status:'paid',tracking:''})}}
 
 function quiz(){const q=S.quiz,cat=q.cat&&CATS[q.cat];
- const prog=`<div class="prog" aria-label="Step ${q.step+1} of 3">${[0,1,2].map(n=>`<i class="${n<=q.step?'on':''}"></i>`).join('')}</div>`;
+ const prog=`<div class="prog" aria-label="Step ${q.step+1} of 4">${[0,1,2,3].map(n=>`<i class="${n<=q.step?'on':''}"></i>`).join('')}</div>`;
  let body='';
  if(q.step===0)body=`<h1>What are you selling?</h1><p class="muted">Pick one. Each category gets its own listing form, grading scale and shipping defaults.</p><div class="tiles">${Object.entries(CATS).map(([k,c],n)=>`<button class="tile" data-a="qcat" data-k="${k}" aria-pressed="${q.cat===k}">${art(k,n)}<b>${c.name}</b></button>`).join('')}</div>`;
  if(q.step===1)body=`<h1>How do you want to sell?</h1><p class="muted">You can still change this on each item later.</p><div class="opts">${[['bin','Buy it now only','Fixed prices. First to pay wins.'],['both','Buy it now or make an offer','Buyers can pay your price or send an offer you accept or decline.'],['offers','Mostly offers','Every item takes offers. Good for rare pieces with no clear price.']].map(([k,tt,s])=>`<button class="opt" data-a="qmode" data-k="${k}" aria-pressed="${q.mode===k}">${tt}<span>${s}</span></button>`).join('')}</div>`;
- if(q.step===2)body=`<h1>Shipping</h1><p class="muted">We'll make the labels. These are the usual choices for ${esc(lc(cat.name))}.</p><div class="opts">${cat.ship.map(s=>`<button class="opt" data-a="qship" data-k="${esc(s)}" aria-pressed="${(q.ship||cat.ship[0])===s}">${esc(s)}<span>About ${money(cat.base)} for one ${cat.noun}, +${money(cat.add)} per extra in the same box (sample rates)</span></button>`).join('')}</div>
+ if(q.step===2)body=`<h1>Where will you share it?</h1><p class="muted">Pick every place you trade. One shop link works in all of them, and your reputation from each shows on the shop.</p><div class="opts">${Object.entries(PLACES).map(([k,pl])=>`<button class="opt" data-a="qplace" data-k="${k}" aria-pressed="${q.places.includes(k)}">${pl.name}<span>${pl.sub}</span></button>`).join('')}</div>`;
+ if(q.step===3)body=`<h1>Shipping</h1><p class="muted">We'll make the labels. These are the usual choices for ${esc(lc(cat.name))}.</p><div class="opts">${cat.ship.map(s=>`<button class="opt" data-a="qship" data-k="${esc(s)}" aria-pressed="${(q.ship||cat.ship[0])===s}">${esc(s)}<span>About ${money(cat.base)} for one ${cat.noun}, +${money(cat.add)} per extra in the same box (sample rates)</span></button>`).join('')}</div>
   <div class="form"><label class="f">Ship-from ZIP<input id="qZip" inputmode="numeric" maxlength="5" value="${esc(q.zip)}"></label><label class="tog" style="align-self:end;white-space:normal"><input type="checkbox" id="qSamp" ${q.samples?'checked':''}> Start with sample listings</label></div>`;
- const can=q.step===0?!!q.cat:true;
- return `<section class="card quiz">${prog}${body}<div class="qnav"><button class="sec" data-a="qback" ${q.step?'':'style="visibility:hidden"'}>Back</button><button class="pri" data-a="qnext" ${can?'':'disabled'}>${q.step===2?'Build my shop':'Next'}</button></div></section>`}
+ const can=q.step===0?!!q.cat:q.step===2?q.places.length>0:true;
+ return `<section class="card quiz">${prog}${body}<div class="qnav"><button class="sec" data-a="qback" ${q.step?'':'style="visibility:hidden"'}>Back</button><button class="pri" data-a="qnext" ${can?'':'disabled'}>${q.step===3?'Build my shop':'Next'}</button></div></section>`}
 
 const ready=()=>({items:S.items.some(i=>i.price>0&&i.status!=='sold'),photo:!!S.tagPhoto,ok:S.tagOk&&!!S.tagPhoto});
 const canPublish=()=>{const r=ready();return r.items&&r.photo&&r.ok};
@@ -261,8 +273,14 @@ function seller(){
    ${st(r.photo,2,'Add a timestamp photo','Your items with your username and the date written on paper',photo)}
    ${st(r.ok,3,'Confirm the tag is readable','Mods and buyers check this before they trust a sale',confirm)}
   </div>
-  ${S.published?`<div class="linkbox"><code>${esc(link())}</code><button class="pri" data-a="copy">Copy link</button></div><p class="muted">Paste this into your subreddit or group post.</p>`:`<button class="pri" data-a="publish" ${canPublish()?'':'disabled'} style="width:100%">Publish and create link</button>`}
+  ${S.published?`<div class="linkbox"><code>${esc(link())}</code><button class="pri" data-a="copy">Copy link</button></div>`:`<button class="pri" data-a="publish" ${canPublish()?'':'disabled'} style="width:100%">Publish and create link</button>`}
  </section>
+ ${S.published?`<section class="card"><div class="head"><h2>Share it</h2><span class="muted">One link, formatted for each place</span></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">${S.places.map(k=>`<button class="${S.shareTab===k?'pri':'sec'}" data-a="stab" data-k="${k}">${PLACES[k].name}</button>`).join('')}</div>
+  <textarea readonly aria-label="Post text for ${PLACES[S.shareTab].name}" style="width:100%;min-height:230px;margin-top:12px;padding:12px;font:14px/1.5 Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:2px dashed var(--mk);border-radius:var(--sk);resize:vertical">${esc(post(S.shareTab))}</textarea>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px"><button class="pri" data-a="copyPost">Copy post</button><span class="muted" style="flex:1;min-width:200px">${PLACES[S.shareTab].tip}</span></div>
+  <div style="margin-top:14px;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="muted">Reputation shown on your shop:</span>${S.places.map(k=>`<span class="chip ok">✓ ${PLACES[k].rep}</span>`).join('')}</div>
+ </section>`:''}
  <section class="card">
   <div class="head"><h2>Listings</h2><span class="muted">${esc(c.gl)} · ${c.grades.join(' / ')}</span></div>
   <div class="inv">${S.items.length?S.items.map(i=>`<div class="row">${art(S.cat,i.hue)}<div><b>${esc(head(i))}</b><span class="muted">${esc(specs(i).join(' · '))}${i.status==='sold'?' · <b style="display:inline;color:var(--ok)">Sold</b>':''}</span></div>
@@ -289,8 +307,8 @@ function buyer(){
  if(!S.cat||!S.published)return `<section class="card"><h2>Shop not live yet</h2><p class="locked" style="margin-top:12px">This link doesn't exist until the seller finishes setup, adds a timestamp photo and publishes. Switch to Seller to continue.</p></section>`;
  const c=C(),live=S.items.filter(i=>i.price>0),sub=S.cart.reduce((a,id)=>a+cartPrice(id),0),sh=ship(S.cart.length);
  return `
- <section class="card"><div class="seller"><div class="av">${esc(S.user[0].toUpperCase())}</div><div style="flex:1"><h2>u/${esc(S.user)}'s ${esc(lc(c.name))} drop</h2><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><span class="chip ok">✓ Timestamp ${today}</span><span class="chip">142 confirmed trades</span><span class="chip">Ships ${esc(S.ship)}</span></div></div>${S.tagPhoto?`<img src="${S.tagPhoto}" alt="Seller's timestamp photo" style="width:110px;height:82px;object-fit:cover;border-radius:8px;border:1px solid var(--line)">`:''}</div>
- <p class="muted" style="margin:12px 0 0">Payments are held in escrow until your order arrives. You're browsing as u/you. Trade count is sample data.</p></section>
+ <section class="card"><div class="seller"><div class="av">${esc(S.user[0].toUpperCase())}</div><div style="flex:1"><h2>u/${esc(S.user)}'s ${esc(lc(c.name))} drop</h2><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><span class="chip ok">✓ Timestamp ${today}</span>${S.places.map(k=>`<span class="chip">${PLACES[k].rep}</span>`).join('')}<span class="chip">Ships ${esc(S.ship)}</span></div></div>${S.tagPhoto?`<img src="${S.tagPhoto}" alt="Seller's timestamp photo" style="width:110px;height:82px;object-fit:cover;border-radius:8px;border:1px solid var(--line)">`:''}</div>
+ <p class="muted" style="margin:12px 0 0">Payments are held in escrow until your order arrives. You're browsing as u/you. Reputation figures are sample data.</p></section>
  <section class="crate">${live.map(i=>{const sold=i.status==='sold',inC=S.cart.includes(i.id),acc=S.offers.find(o=>o.itemId===i.id&&o.buyer==='you');
   return `<article class="rec ${sold?'sold':''}">${art(S.cat,i.hue)}<div class="in"><b>${esc(head(i))}</b><div class="specs">${specs(i).map(s=>`<span class="chip">${esc(s)}</span>`).join('')}</div>
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="price">${money(i.price)}</span><span class="chip">${esc(i.grade)}</span></div>
@@ -320,8 +338,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  else if(a==='qmode')q.mode=b.dataset.k;
  else if(a==='qship')q.ship=b.dataset.k;
  else if(a==='qback')q.step--;
- else if(a==='qnext'){if(q.step===2){const z=$('#qZip');q.zip=z.value.trim()||'80302';q.samples=$('#qSamp').checked;startShop();window.scrollTo(0,0)}else q.step++}
- else if(a==='reset'){if(!S.resetArm){S.resetArm=true}else{Object.assign(S,{cat:null,published:false,tagPhoto:null,tagOk:false,items:[],offers:[],orders:[],cart:[],resetArm:false});S.quiz={step:0,cat:null,mode:'both',zip:S.zip||'80302',ship:null,samples:true}}}
+ else if(a==='qplace'){const k=b.dataset.k;q.places=q.places.includes(k)?q.places.filter(x=>x!==k):[...q.places,k]}
+ else if(a==='stab')S.shareTab=b.dataset.k;
+ else if(a==='copyPost')return copy(post(S.shareTab),'Post copied');
+ else if(a==='qnext'){if(q.step===3){const z=$('#qZip');q.zip=z.value.trim()||'80302';q.samples=$('#qSamp').checked;startShop();window.scrollTo(0,0)}else q.step++}
+ else if(a==='reset'){if(!S.resetArm){S.resetArm=true}else{Object.assign(S,{cat:null,published:false,tagPhoto:null,tagOk:false,items:[],offers:[],orders:[],cart:[],resetArm:false});S.quiz={step:0,cat:null,mode:'both',zip:S.zip||'80302',ship:null,samples:true,places:['reddit','facebook']}}}
  else if(a==='sample'){S.tagPhoto=samplePhoto();S.tagOk=false}
  else if(a==='publish'){if(!canPublish())return;S.published=true;toast('Shop is live. Link created.')}
  else if(a==='copy')return copy('https://'+link(),'Link copied');
