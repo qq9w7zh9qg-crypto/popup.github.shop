@@ -296,7 +296,7 @@ function seller(){
  <p class="sample">Sample shop with made-up buyers, addresses, rates and tracking numbers. No real payments or labels.</p>`;
 }
 
-const STAT={paid:['warn','Paid · in escrow'],labeled:['','Label ready'],shipped:['','In transit · funds held'],delivered:['ok','Delivered · funds released']};
+const STAT={paid:['warn','Paid · payment held'],labeled:['','Label ready'],shipped:['','In transit · funds held'],delivered:['ok','Delivered · funds released']};
 function order(o){const sub=o.items.reduce((a,b)=>a+b.price,0),sh=ship(o.items.length),[cls,txt]=STAT[o.status];
  const btn={paid:`<button class="pri" data-a="label" data-id="${o.id}">Create label</button>`,labeled:`<button class="pri" data-a="ship" data-id="${o.id}">Mark shipped</button>`,shipped:`<button class="sec" data-a="deliver" data-id="${o.id}">Simulate delivery</button>`,delivered:''}[o.status];
  return `<div class="line" style="display:block"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><div><b>u/${esc(o.buyer)}</b> · ${o.items.length} ${o.items.length>1?'items':C().noun} · ${money(sub+sh)}<div class="muted">${o.items.map(x=>esc(head(item(x.itemId)))).join(', ')}</div></div><span class="chip ${cls}">${txt}</span></div>
@@ -308,7 +308,7 @@ function buyer(){
  const c=C(),live=S.items.filter(i=>i.price>0),sub=S.cart.reduce((a,id)=>a+cartPrice(id),0),sh=ship(S.cart.length);
  return `
  <section class="card"><div class="seller"><div class="av">${esc(S.user[0].toUpperCase())}</div><div style="flex:1"><h2>u/${esc(S.user)}'s ${esc(lc(c.name))} drop</h2><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><span class="chip ok">✓ Timestamp ${today}</span>${S.places.map(k=>`<span class="chip">${PLACES[k].rep}</span>`).join('')}<span class="chip">Ships ${esc(S.ship)}</span></div></div>${S.tagPhoto?`<img src="${S.tagPhoto}" alt="Seller's timestamp photo" style="width:110px;height:82px;object-fit:cover;border-radius:8px;border:1px solid var(--line)">`:''}</div>
- <p class="muted" style="margin:12px 0 0">Payments are held in escrow until your order arrives. You're browsing as u/you. Reputation figures are sample data.</p></section>
+ <p class="muted" style="margin:12px 0 0">Your payment is held until your order arrives. You're browsing as u/you. Reputation figures are sample data.</p></section>
  <section class="crate">${live.map(i=>{const sold=i.status==='sold',inC=S.cart.includes(i.id),acc=S.offers.find(o=>o.itemId===i.id&&o.buyer==='you');
   return `<article class="rec ${sold?'sold':''}">${art(S.cat,i.hue)}<div class="in"><b>${esc(head(i))}</b><div class="specs">${specs(i).map(s=>`<span class="chip">${esc(s)}</span>`).join('')}</div>
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="price">${money(i.price)}</span><span class="chip">${esc(i.grade)}</span></div>
@@ -317,10 +317,10 @@ function buyer(){
   `<div class="btns" style="${i.offers?'':'grid-template-columns:1fr'}"><button class="pri" data-a="buy" data-id="${i.id}" ${inC?'disabled':''}>${inC?'In cart':'Buy it now'}</button>${i.offers?`<button class="sec" data-a="offer" data-id="${i.id}" ${inC||acc?.status==='pending'?'disabled':''}>Make offer</button>`:''}</div>`}
   </div></article>`}).join('')}</section>
  <section class="card" id="cart"><div class="head"><h2>Your cart</h2><span class="chip">One box, one shipping fee</span></div>
- ${S.paid?`<p class="linkbox">Paid ${money(S.paid)} into escrow. The seller has your address and gets a label in one click. No DMs needed.</p>`:''}
+ ${S.paid?`<p class="linkbox">Paid ${money(S.paid)} and your payment is on hold until delivery. The seller has your address and gets a label in one click. No DMs needed.</p>`:''}
  ${S.cart.length?`<div class="list">${S.cart.map(id=>`<div class="line"><span>${esc(head(item(id)))}</span><span style="display:flex;gap:8px;align-items:center"><b>${money(cartPrice(id))}</b><button class="dan" data-a="rm" data-id="${id}">Remove</button></span></div>`).join('')}</div>
  <div style="margin-top:12px"><div class="tot"><span>Items</span><span>${money(sub)}</span></div><div class="tot"><span>${esc(S.ship)}</span><span>${money(sh)}</span></div><div class="tot" style="font-size:19px"><span>Total</span><span>${money(sub+sh)}</span></div></div>
- <form id="payF"><div class="form"><input class="w" id="pN" placeholder="Full name" value="Jordan Lee" required><input class="w" id="pL" placeholder="Street address" value="88 Cedar Ave" required><input id="pC" placeholder="City" value="Austin" required><input id="pS" placeholder="State" value="TX" required><input id="pZ" placeholder="ZIP" value="78704" required inputmode="numeric"></div><button class="pri" style="width:100%">Pay ${money(sub+sh)} into escrow</button></form>`:'<p class="muted">Nothing here yet. Tap Buy it now on any listing.</p>'}
+ <form id="payF"><div class="form"><input class="w" id="pN" placeholder="Full name" value="Jordan Lee" required><input class="w" id="pL" placeholder="Street address" value="88 Cedar Ave" required><input id="pC" placeholder="City" value="Austin" required><input id="pS" placeholder="State" value="TX" required><input id="pZ" placeholder="ZIP" value="78704" required inputmode="numeric"></div><button class="pri" style="width:100%">Pay ${money(sub+sh)} · held until delivery</button></form>`:'<p class="muted">Nothing here yet. Tap Buy it now on any listing.</p>'}
  </section>`}
 function cartPrice(id){const o=S.offers.find(o=>o.itemId===id&&o.buyer==='you'&&o.status==='accepted');return o?o.amount:item(id).price}
 
@@ -348,7 +348,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  else if(a==='copy')return copy('https://'+link(),'Link copied');
  else if(a==='del'){S.items=S.items.filter(i=>i.id!==id);S.cart=S.cart.filter(c=>c!==id)}
  else if(a==='accept'||a==='decline'){const o=S.offers.find(o=>o.id===id);o.status=a==='accept'?'accepted':'declined';
-  if(a==='accept'&&o.buyer!=='you'){item(o.itemId).status='sold';S.orders.push({id:++uid,buyer:o.buyer,addr:{name:'Riley Chen',line1:'19 Pine Ct',city:'Madison',st:'WI',zip:'53703'},items:[{itemId:o.itemId,price:o.amount}],status:'paid',tracking:''});toast('Accepted. Buyer paid into escrow.')}
+  if(a==='accept'&&o.buyer!=='you'){item(o.itemId).status='sold';S.orders.push({id:++uid,buyer:o.buyer,addr:{name:'Riley Chen',line1:'19 Pine Ct',city:'Madison',st:'WI',zip:'53703'},items:[{itemId:o.itemId,price:o.amount}],status:'paid',tracking:''});toast('Accepted. Buyer paid, and the payment is on hold.')}
   else if(a==='accept'){toast('Accepted. It\'s in the buyer\'s cart at the offer price.');if(!S.cart.includes(o.itemId))S.cart.push(o.itemId)}}
  else if(a==='label'){const o=S.orders.find(o=>o.id===id);o.tracking=trk();o.status='labeled';toast('Label created')}
  else if(a==='labelAll'){S.orders.filter(o=>o.status==='paid').forEach(o=>{o.tracking=trk();o.status='labeled'});toast('All labels created')}
@@ -373,7 +373,7 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
  else if(f.classList.contains('offer')){const id=+f.dataset.id,amt=+f.querySelector('input').value;S.offers=S.offers.filter(o=>!(o.itemId===id&&o.buyer==='you'));S.offers.push({id:++uid,itemId:id,buyer:'you',amount:amt,status:'pending'});S.offerOpen=null;toast('Offer sent. Switch to Seller to respond.')}
  else if(f.id==='payF'){const total=S.cart.reduce((a,id)=>a+cartPrice(id),0)+ship(S.cart.length);
   S.orders.push({id:++uid,buyer:'you',addr:{name:$('#pN').value,line1:$('#pL').value,city:$('#pC').value,st:$('#pS').value,zip:$('#pZ').value},items:S.cart.map(id=>({itemId:id,price:cartPrice(id)})),status:'paid',tracking:''});
-  S.cart.forEach(id=>item(id).status='sold');S.cart=[];S.paid=total;toast('Paid into escrow')}
+  S.cart.forEach(id=>item(id).status='sold');S.cart=[];S.paid=total;toast('Paid. Payment held until delivery.')}
  render()});
 
 render();
