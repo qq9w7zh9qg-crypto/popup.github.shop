@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Collector Pop-up Shop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly, quick, collector-to-collector; a real product, not a pitch.
+   IDEA: a marketplace sketched on grid paper, with sticker-style game icons: pick your stall (category), then lay out items with the right tags.
+   PICTURE: the working shop itself: category quiz tiles, item crate, shipping labels.
+   COLOUR and TYPE: japandi: oat, sage, clay, walnut, aizome indigo; Zen Kaku Gothic New headings, Inter body.
+   LAYOUT: sticky top bar with Seller / Buyer switch; one column of cards, crate grid for items. */
+:root{color-scheme:light dark;--bg:light-dark(#e9ecea,#151918);--card:light-dark(#f7f8f7,#1e2322);--ink:light-dark(#252b2a,#e5eae8);--mute:light-dark(#5e6967,#a3aeaa);--line:light-dark(#c9d0cd,#38423f);--mk:light-dark(#4b5a55,#9fb0aa);--red:#e2463b;--redink:light-dark(#c8352b,#ff8f86);--blue:light-dark(#2e8b57,#5fcf8f);--bluebg:light-dark(#dcefe2,#1d3a2a);--ok:light-dark(#23804a,#7fd39f);--okbg:light-dark(#e2f4e8,#173424);--warnbg:light-dark(#fde7e5,#3d1d1b)}
+.pri{color:light-dark(#fff,#1c1b19)!important}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Inter,system-ui,sans-serif;font-weight:800;letter-spacing:-.02em;line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(28px,5vw,40px)}h2{font-size:22px}h3{font-size:17px}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 16px;font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.pri{background:var(--blue);color:#fff}.sec{background:transparent;border:1.5px solid var(--line)}.dan{background:transparent;color:var(--redink)}
+input,select{min-height:44px;border:1.5px solid var(--line);border-radius:10px;padding:0 12px;background:var(--card);width:100%}
+label.f{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--mute)}
+.muted{color:var(--mute);font-size:14px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:4px 10px;border-radius:99px;background:var(--bg);white-space:nowrap}
+.chip.ok{background:var(--okbg);color:var(--ok)}.chip.warn{background:var(--warnbg);color:var(--redink)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg);padding:10px max(4vw,14px);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-family:Inter,system-ui,sans-serif;font-weight:800;font-size:20px;margin-right:auto}
+.brand i{width:26px;height:26px;border-radius:50%;background:radial-gradient(circle,var(--red) 0 28%,#000 29% 100%);box-shadow:inset 0 0 0 4px #2a2a2a;display:block}
+.seg{display:flex;background:#ffffff1f;border-radius:12px;padding:3px}
+.seg button{background:transparent;color:inherit;min-height:38px;padding:0 12px;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink)}
+main{max-width:1100px;margin:0 auto;padding:20px max(4vw,14px) 60px;display:grid;gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(16px,3vw,24px)}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.sample{font-size:13px;color:var(--mute);text-align:center}
+</style>
+<div class="top">
+  <div class="brand"><i aria-hidden="true"></i>popup.shop</div>
+  <div class="seg" role="group" aria-label="View">
+    <button id="vSeller" aria-pressed="true">Seller</button>
+    <button id="vBuyer" aria-pressed="false">Buyer view</button>
+  </div>
+</div>
+<style>
+.quiz{max-width:760px;margin:0 auto;width:100%}
+.prog{display:flex;gap:6px;margin:6px 0 18px}.prog i{flex:1;height:6px;border-radius:9px;background:var(--line)}.prog i.on{background:var(--blue)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:18px}
+.tile{display:grid;gap:8px;justify-items:start;text-align:left;padding:12px;border:1.5px solid var(--line);border-radius:14px;background:var(--card);min-height:auto}
+.tile svg{width:100%;aspect-ratio:16/10;border-radius:8px}
+.tile[aria-pressed=true]{border-color:var(--blue);background:var(--bluebg)}
+.opts{display:grid;gap:10px;margin-top:18px}
+.opt{text-align:left;padding:14px;border:1.5px solid var(--line);border-radius:14px;background:var(--card);display:grid;gap:2px;min-height:auto}
+.opt[aria-pressed=true]{border-color:var(--blue);background:var(--bluebg)}
+.opt span{font-weight:400;color:var(--mute);font-size:14px}
+.qnav{display:flex;justify-content:space-between;gap:10px;margin-top:22px}
+.steps{display:grid;gap:10px;margin:14px 0}
+.step{display:flex;gap:12px;align-items:flex-start;padding:12px;border-radius:12px;background:var(--bg)}
+.dot{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:14px;font-weight:700}
+.dot.done{background:var(--ok);border-color:var(--ok);color:#fff}
+.tag{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.tag img{width:120px;height:90px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.linkbox{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:12px;border-radius:12px;background:var(--okbg);color:var(--ok);font-weight:600}
+.linkbox code{flex:1;overflow-wrap:anywhere;font-size:15px}
+.locked{padding:12px;border-radius:12px;background:var(--warnbg);color:var(--redink);font-weight:600;font-size:15px}
+.tip{padding:10px 12px;border-radius:10px;background:var(--bluebg);font-size:14px;margin-top:10px}
+</style>
+<main id="app"></main>
+<style>
+.inv{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:64px minmax(0,1fr) 120px 96px auto;gap:12px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:12px}
+.row svg{width:64px;height:64px;border-radius:6px}
+.row b{display:block;font-weight:600;line-height:1.25}
+.tog{display:flex;align-items:center;gap:6px;font-size:14px;white-space:nowrap}
+.tog input{width:20px;min-height:20px;height:20px}
+@media(max-width:700px){.row{grid-template-columns:56px minmax(0,1fr) 96px}.row svg{width:56px;height:56px}.row .tog,.row .dan,.row select{grid-column:2/4}}
+.add{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-top:14px;padding:14px;border:1.5px dashed var(--line);border-radius:12px}
+.add h3{grid-column:1/-1}.add button{align-self:end}
+.crate{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.rec{border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;background:var(--card)}
+.rec svg{width:100%;aspect-ratio:1;display:block}
+.rec .in{padding:12px;display:grid;gap:8px;flex:1;align-content:start}
+.rec .price{font-family:Inter,system-ui,sans-serif;font-weight:700;font-size:22px;white-space:nowrap}
+.rec .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto}
+.rec .btns button{padding:0 8px}
+.rec.sold{opacity:.55}
+.specs{display:flex;flex-wrap:wrap;gap:4px}
+.offer{display:flex;gap:8px}.offer input{flex:1}
+.seller{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.av{width:52px;height:52px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-family:Inter,system-ui,sans-serif;font-weight:800;font-size:22px}
+.list{display:grid;gap:10px}
+.line{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;padding:12px;border:1px solid var(--line);border-radius:12px}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.form .w{grid-column:1/3}
+.tot{display:flex;justify-content:space-between;font-weight:600;padding:4px 0}
+.label{margin-top:10px;width:min(100%,360px);background:#fff;color:#111;border:2px solid #111;border-radius:6px;font:13px/1.4 Inter,sans-serif}
+.label>div{padding:8px 10px;border-bottom:2px solid #111}.label>div:last-child{border:0}
+.label .big{font:800 26px Inter,system-ui,sans-serif}
+.bars{height:46px;background:repeating-linear-gradient(90deg,#111 0 2px,#fff 2px 4px,#111 4px 7px,#fff 7px 8px,#111 8px 9px,#fff 9px 12px)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+.toast.on{opacity:1}
+</style>
+<style>
+/* Sketch layer: marker outlines, hand-cut corners, red highlighter on headings. */
+body{background-color:var(--bg);background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:28px 28px;background-attachment:fixed}
+:root[data-theme],:root{--sk:16px 6px 14px 5px/5px 14px 6px 16px}
+.card,.rec,.tile,.opt,.row,.line,.step,.add,.linkbox,.locked,.tip,input,select,button,.chip,.av{border-radius:var(--sk)!important}
+.card,.rec,.tile,.opt,.row,.line{border:2.5px solid var(--mk)!important;box-shadow:4px 5px 0 color-mix(in srgb,var(--mk) 22%,transparent)}
+.add{border-color:var(--mk)!important}
+.top{background:var(--card)!important;color:var(--ink)!important;border-bottom:3px solid var(--mk)}
+.seg{background:var(--bluebg)!important}.seg button[aria-pressed=true]{background:var(--blue)!important;color:#fff!important}
+button{font-family:Inter,system-ui,sans-serif;font-size:17px;font-weight:700}
+.pri{background:var(--blue);border:2.5px solid color-mix(in srgb,var(--blue) 70%,#000)!important;box-shadow:3px 4px 0 color-mix(in srgb,var(--ink) 30%,transparent)}
+.pri:active{transform:translate(2px,3px);box-shadow:1px 1px 0 transparent}
+.sec{border:2.5px solid var(--mk)!important;background:var(--card)}
+input,select{border:2px solid var(--line)}input:focus,select:focus{border-color:var(--mk)}
+h1,h2{background:linear-gradient(transparent 62%,color-mix(in srgb,var(--blue) 30%,transparent) 62%,color-mix(in srgb,var(--blue) 30%,transparent) 88%,transparent 88%);display:inline;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.chip{border:1.5px dashed var(--mk);background:var(--card)}.chip.ok{border-color:var(--ok)}.chip.warn{border-color:var(--red)}
+.dot{border:2.5px solid var(--mk)}.dot.done{background:var(--blue);border-color:var(--blue)}
+.tile[aria-pressed=true],.opt[aria-pressed=true]{background:var(--bluebg);box-shadow:4px 5px 0 color-mix(in srgb,var(--blue) 50%,transparent)}
+.prog i.on{background:var(--blue)}
+.rec .price{font-family:Inter,system-ui,sans-serif;font-weight:800;color:var(--blue)}
+.brand{font-family:Inter,system-ui,sans-serif!important;letter-spacing:-.02em}
+.tile{justify-items:center!important;text-align:center}
+.tile b{font-family:Inter,system-ui,sans-serif;font-style:normal;font-weight:600;font-size:16px}
+.rec .in{text-align:center;justify-items:center}
+.row img.ph{width:64px;height:64px;object-fit:cover;border-radius:6px}.rec img.ph{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+.rec .specs{justify-content:center}
+.rec .in>div:has(.price){justify-content:center!important}
+.rec .in>.chip{justify-self:center!important}
+.rec .btns,.rec .offer{justify-self:stretch}
+[data-a=qnext]{background:#2fa565!important;color:#fff!important;border:2.5px solid #1d7346!important;box-shadow:0 4px 0 #1d7346,0 8px 14px rgba(47,165,101,.35)!important;padding:0 28px;font-size:20px}
+[data-a=qnext]:hover{background:#3dbb76!important}
+[data-a=qnext]:active{transform:translateY(3px);box-shadow:0 1px 0 #1d7346!important}
+[data-a=qnext]:disabled{background:#a9d6bc!important;border-color:#8cc2a3!important;box-shadow:none!important}
+</style>
+<style>
+/* Machine layer: the quiz is a shop-making machine. Inputs drop in the hopper, ride the belt, and come out as a shop. */
+.mach{--plate:#2a302f;--steel:light-dark(#dfe3e1,#1b201f);position:relative;max-width:820px;margin:0 auto;width:100%;background:var(--steel);border:3px solid var(--ink);border-radius:22px 22px 14px 14px;box-shadow:6px 8px 0 color-mix(in srgb,var(--ink) 28%,transparent);padding:0 0 16px;overflow:hidden}
+.mach h1{font-size:clamp(24px,4.6vw,34px)}
+.plate{position:relative;background:var(--plate);color:#eef2f0;padding:14px 18px 12px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;border-bottom:3px solid var(--ink)}
+.plate::before,.plate::after{content:"";position:absolute;top:8px;width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#dfe4e2,#7f8a87);box-shadow:inset 0 0 0 1px #0006}
+.plate::before{left:8px}.plate::after{right:8px}
+.gears{display:flex;align-items:flex-end;flex:none}
+.gears svg{width:38px;height:38px;color:#f5b52e;animation:spin 6s linear infinite}
+.gears svg+svg{width:28px;height:28px;margin-left:-6px;color:#7ed6a0;animation-direction:reverse;animation-duration:4.5s}
+@keyframes spin{to{transform:rotate(360deg)}}
+.nm{display:grid;line-height:1.2;margin-right:auto}
+.nm b{font:700 13px/1.2 Inter,sans-serif;letter-spacing:.16em}
+.nm span{font-size:13px;color:#b3bcb9}
+.lamps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:min(100%,430px)}
+.lamp{display:grid;justify-items:center;gap:4px;text-align:center}
+.lamp i{width:18px;height:18px;border-radius:50%;background:#47504e;border:2px solid #141817;box-shadow:inset 0 -3px 0 #0004}
+.lamp span{font:600 11px/1.2 Inter,sans-serif;color:#b3bcb9}
+.lamp.on i{background:#34c76b;box-shadow:0 0 10px #34c76bcc,inset 0 -3px 0 #0003}
+.lamp.on span{color:#eef2f0}
+.lamp.cur i{background:#f5b52e;animation:blink 1.1s steps(2) infinite;box-shadow:0 0 10px #f5b52ecc}
+.lamp.cur span{color:#fff}
+@keyframes blink{50%{background:#7a5a17;box-shadow:none}}
+.hopper{position:relative;margin:16px 16px 0;padding:22px clamp(14px,3vw,22px) 18px;background:var(--card);border:2.5px solid var(--ink);border-radius:var(--sk)}
+.hopper::before{content:"";position:absolute;left:50%;top:-3px;width:46%;height:10px;transform:translateX(-50%);background:var(--ink);clip-path:polygon(0 0,100% 0,92% 100%,8% 100%)}
+.slot-lbl{display:table;font:700 11px/1 Inter,sans-serif;letter-spacing:.16em;color:#fff;background:var(--blue);padding:5px 8px;border-radius:4px;margin-bottom:10px}
+.beltrow{display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:10px;align-items:stretch;margin:14px 16px 0}
+.belt{position:relative;min-height:66px;padding:10px 28px;border-radius:40px;border:3px solid var(--ink);background:repeating-linear-gradient(-55deg,#2b2a33 0 12px,#3c3b47 12px 24px);background-size:200% 100%;animation:belt 7s linear infinite;display:flex;align-items:center}
+.belt::before,.belt::after{content:"";position:absolute;top:50%;width:22px;height:22px;margin-top:-11px;border-radius:50%;background:radial-gradient(circle,#c9ced6 0 30%,#7f8a87 31% 100%);border:2px solid #141817}
+.belt::before{left:6px}.belt::after{right:6px}
+@keyframes belt{to{background-position:-140px 0}}
+.tokens{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tok{display:inline-flex;align-items:center;gap:5px;background:#fffdf6;color:#2a302f;border:2px solid #2a302f;border-radius:6px;padding:3px 8px;font:600 13px/1.2 Inter,sans-serif;box-shadow:2px 3px 0 #0006;transform:rotate(-1.5deg)}
+.tok.new{animation:drop .45s cubic-bezier(.3,1.6,.5,1) both}
+.mach .tiles{grid-template-columns:repeat(auto-fill,minmax(128px,1fr))}.mach .tile{padding:10px}
+.tok:nth-child(2n){transform:rotate(1.5deg)}
+.tok svg{width:22px;height:22px;border-radius:4px}
+.tok.wait{background:transparent;color:#cfd6d3;border-style:dashed;border-color:#8f9b97;box-shadow:none;animation:none}
+@keyframes drop{from{opacity:0;translate:0 -18px}}
+.out{position:relative;display:grid;justify-items:center;align-content:center;gap:6px;background:var(--plate);border:3px solid var(--ink);border-radius:12px;padding:8px 6px;color:#eef2f0;overflow:hidden}
+.out b{font:700 10px/1 Inter,sans-serif;letter-spacing:.16em;color:#b3bcb9}
+.mini{display:grid;grid-template-columns:repeat(2,18px);gap:4px}
+.mini i{width:18px;height:18px;border-radius:3px;background:#47504e;border:1.5px solid #141817}
+.mini i.on{background:#7ed6a0}
+.out small{font:600 12px/1 Inter,sans-serif}
+.readout{margin:12px 16px 0;padding:10px 12px;border-radius:10px;background:#171c1b;color:#7fd39f;font:500 13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;border:2px solid var(--ink);min-height:44px}
+.readout::before{content:"> "}
+.mach .qnav{margin:16px 16px 0}
+.log{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:8px;font:500 15px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.log li{opacity:0;animation:lineIn .3s ease forwards}
+.log li::before{content:"✓ ";color:var(--ok);font-weight:700}
+@keyframes lineIn{from{opacity:0;translate:-8px 0}to{opacity:1;translate:0 0}}
+.running .gears svg{animation-duration:.7s}
+.running .belt{animation-duration:.8s}
+.running .lamp i{background:#34c76b;animation:chase .6s steps(2) infinite;box-shadow:0 0 10px #34c76bcc}
+.running .lamp:nth-child(2) i{animation-delay:.15s}.running .lamp:nth-child(3) i{animation-delay:.3s}.running .lamp:nth-child(4) i{animation-delay:.45s}
+@keyframes chase{50%{background:#1d5c37;box-shadow:none}}
+.mach.running{animation:shake .18s linear 10}
+@keyframes shake{25%{translate:1px 0}75%{translate:-1px 0}}
+.ticket{position:absolute;left:8px;right:8px;bottom:-70px;height:64px;background:#fffdf6;color:#2a302f;border:2px solid #2a302f;border-radius:4px;display:grid;place-items:center;font:700 13px/1.1 Inter,system-ui,sans-serif;text-align:center;animation:eject .6s cubic-bezier(.3,1.4,.5,1) forwards;animation-delay:2.3s}
+@keyframes eject{to{bottom:8px}}
+.tray{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:-4px 0 14px;padding:8px 10px;border-radius:10px;background:#2a302f;color:#b3bcb9;font:700 10px/1 Inter,sans-serif;letter-spacing:.14em}
+.tray .tok{letter-spacing:0;animation:none}
+@media(max-width:560px){.beltrow{grid-template-columns:minmax(0,1fr) 78px}.belt{padding:10px 24px}.lamps{width:100%}.mini{grid-template-columns:repeat(2,14px)}.mini i{width:14px;height:14px}}
+
+/* Grey + green base, items shown in glass display cases */
+.glass{position:relative;display:block;width:100%;padding:9% 9% 13%;border-radius:10px;background:linear-gradient(180deg,light-dark(#ffffffb0,#ffffff14),light-dark(#e3e8e5,#262c2b) 70%);border:1.5px solid light-dark(#ffffff,#ffffff33);box-shadow:inset 0 0 0 1px light-dark(#9aa6a2,#00000080),inset 0 14px 22px light-dark(#ffffffaa,#ffffff10),0 3px 0 light-dark(#b9c2be,#0b0d0d);overflow:hidden;isolation:isolate}
+.glass::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(118deg,transparent 22%,#ffffff8c 27%,#ffffff1f 33%,transparent 36%,transparent 58%,#ffffff59 61%,transparent 65%),linear-gradient(180deg,#ffffff40,transparent 18%);border-radius:inherit}
+.glass::after{content:"";position:absolute;left:0;right:0;bottom:0;height:11%;z-index:1;background:linear-gradient(180deg,light-dark(#a7b2ad,#3a4341),light-dark(#7d8985,#232928));border-top:1.5px solid light-dark(#ffffffcc,#ffffff33)}
+.glass svg,.glass img{display:block;width:100%!important;height:auto!important;aspect-ratio:1;object-fit:cover;border-radius:5px;box-shadow:0 6px 10px -4px #0005}
+.tile .glass{width:76%}.tile .glass svg{aspect-ratio:1}
+.row .glass{width:64px;padding:5px 5px 9px;border-radius:7px}.row .glass svg,.row .glass img{border-radius:3px}
+.rec .glass{border-radius:0;border-width:0 0 1.5px;padding:10% 12% 15%}
+.tok .glass{width:22px;padding:0;border:0;box-shadow:none;background:none;overflow:visible}.tok .glass::before,.tok .glass::after{display:none}.tok .glass svg{box-shadow:none}
+@media(max-width:700px){.row .glass{width:56px}}
+</style>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>'$'+Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const d=new Date();const today=(d.getMonth()+1)+'/'+d.getDate()+'/'+String(d.getFullYear()).slice(2);
+const lc=n=>n.startsWith('PC')?'PC'+n.slice(2).toLowerCase():n.toLowerCase();
+const t=(k,l,o)=>({k,l,...o});
+const CATS={
+ vinyl:{name:'Vinyl',noun:'record',hue:12,grades:['M','NM','VG+','VG','G+'],gl:'Media grade',ship:['USPS Media Mail','USPS Ground Advantage'],base:4.5,add:1,lb:.6,
+  tip:'Show the label or runout etching in your timestamp photo.',fields:[t('artist','Artist'),t('title','Album'),t('press','Pressing / year',{opt:1}),t('sleeve','Sleeve grade',{sel:['M','NM','VG+','VG','G+','Generic']})],
+  head:i=>`${i.artist} – ${i.title}`,specs:i=>[i.press,'Sleeve '+i.sleeve],
+  samples:[['Fleetwood Mac','Rumours','1977 US first press','VG+','VG+',28],['Miles Davis','Kind of Blue','2015 reissue, 180g','NM','NM',24],['Talking Heads','Remain in Light','1980 Sire','VG','VG+',22],['Stevie Wonder','Songs in the Key of Life','1976, 2xLP + EP','VG+','VG',40],['Joni Mitchell','Blue','1971 Reprise','VG','VG',30]].map(([artist,title,press,grade,sleeve,price])=>({artist,title,press,grade,sleeve,price}))},
+ watch:{name:'Watches',noun:'watch',hue:205,grades:['Unworn','Excellent','Very good','Good','Fair'],gl:'Condition',ship:['USPS Priority, insured + signature','UPS 2-Day, insured + signature'],base:14,add:6,lb:.8,
+  tip:'Watch subs expect several angles: dial, caseback, clasp and box/papers if included.',fields:[t('brand','Brand'),t('model','Model'),t('ref','Reference no.',{opt:1}),t('year','Year',{opt:1}),t('set','Box and papers',{sel:['Full set','Box only','Papers only','Watch only']}),t('service','Last service',{opt:1})],
+  head:i=>`${i.brand} ${i.model}`,specs:i=>[i.ref&&'Ref. '+i.ref,i.year,i.set,i.service&&'Serviced '+i.service],
+  samples:[['Seiko','Prospex SPB143','SPB143J1','2020','Full set','','Excellent',850],['Omega','Speedmaster Professional','311.30.42.30.01.005','2018','Full set','2023','Very good',4900],['Tudor','Black Bay 58','79030N','2021','Full set','','Excellent',3300],['Casio','G-Shock GW-5000U','GW-5000U-1','2022','Box only','','Unworn',380],['Hamilton','Khaki Field Mechanical','H69439931','2021','Watch only','','Very good',420]].map(([brand,model,ref,year,set,service,grade,price])=>({brand,model,ref,year,set,service,grade,price}))},
+ camera:{name:'Cameras',noun:'item',hue:265,grades:['Mint','Excellent','Good','Fair','For parts'],gl:'Condition',ship:['UPS Ground, insured','USPS Priority, insured'],base:15,add:5,lb:2,
+  tip:'For bodies, include a photo of the shutter count screen. For lenses, show both glass elements.',fields:[t('type','Type',{sel:['Body','Lens','Kit (body + lens)','Film camera','Accessory']}),t('brand','Brand'),t('model','Model'),t('mount','Mount',{opt:1}),t('shutter','Shutter count',{opt:1}),t('incl','Included',{opt:1})],
+  head:i=>`${i.brand} ${i.model}`,specs:i=>[i.type,i.mount,i.shutter&&i.shutter+' shots',i.incl],
+  samples:[['Body','Fujifilm','X-T4','Fuji X','12,400','2 batteries, strap','Excellent',1050],['Lens','Sony','FE 24-70mm f/2.8 GM','Sony E','','Hood, caps','Excellent',1150],['Body','Ricoh','GR III','Fixed lens','8,000','Original box','Good',780],['Film camera','Canon','AE-1 Program + 50mm f/1.8','Canon FD','','New seals','Good',260],['Lens','Nikon','Z 50mm f/1.8 S','Nikon Z','','Box, hood','Mint',380]].map(([type,brand,model,mount,shutter,incl,grade,price])=>({type,brand,model,mount,shutter,incl,grade,price}))},
+ knife:{name:'Knives',noun:'knife',hue:150,grades:['NIB','LNIB','Light use','User'],gl:'Condition',ship:['USPS Priority','USPS Ground Advantage'],base:9,add:3,lb:.5,
+  tip:'Show both sides, the edge, and a short action video if you can. Check shipping rules for your state.',fields:[t('maker','Maker'),t('model','Model'),t('steel','Blade steel',{opt:1}),t('incl','Box / extras',{opt:1})],
+  head:i=>`${i.maker} ${i.model}`,specs:i=>[i.steel,i.incl],
+  samples:[['Chris Reeve','Large Inkosi','S45VN','Box, tools','LNIB',430],['Spyderco','Shaman','S30V','Box','Light use',140],['Benchmade','Bugout','S30V','','User',110],['Shirogorov','F95','M390','Pouch, COA','LNIB',650]].map(([maker,model,steel,incl,grade,price])=>({maker,model,steel,incl,grade,price}))},
+ audio:{name:'Audio Gear',noun:'item',hue:330,grades:['Like new','Excellent','Good','Fair'],gl:'Condition',ship:['UPS Ground','USPS Priority'],base:12,add:5,lb:1.5,
+  tip:'Note any channel imbalance, cable wear or pad replacements.',fields:[t('type','Type',{sel:['Headphones','IEMs','DAC','Amp','DAC/amp','Speakers']}),t('brand','Brand'),t('model','Model'),t('incl','Included',{opt:1})],
+  head:i=>`${i.brand} ${i.model}`,specs:i=>[i.type,i.incl],
+  samples:[['Headphones','Sennheiser','HD 600','New pads','Excellent',260],['IEMs','Moondrop','Blessing 3','All tips','Like new',230],['Amp','Schiit','Magni+','Power supply','Excellent',80],['DAC','Topping','D90','Remote','Good',380]].map(([type,brand,model,incl,grade,price])=>({type,brand,model,incl,grade,price}))},
+ pc:{name:'PC Hardware',noun:'part',hue:95,grades:['New sealed','Like new','Used','For parts'],gl:'Condition',ship:['UPS Ground, insured','USPS Ground Advantage'],base:14,add:6,lb:2.5,
+  tip:'Include a screenshot or photo showing it working, plus the serial sticker with the number hidden.',fields:[t('type','Type',{sel:['GPU','CPU','RAM','Storage','Motherboard','Other']}),t('brand','Brand'),t('model','Model'),t('warranty','Warranty',{opt:1})],
+  head:i=>`${i.brand} ${i.model}`,specs:i=>[i.type,i.warranty&&'Warranty: '+i.warranty],
+  samples:[['GPU','NVIDIA','RTX 3090 Founders Edition','None','Used',750],['CPU','AMD','Ryzen 7 5800X3D','None','Used',240],['RAM','G.Skill','32GB DDR5-6000','Lifetime','Like new',85],['Storage','Samsung','990 Pro 2TB','To 2028','Like new',140]].map(([type,brand,model,warranty,grade,price])=>({type,brand,model,warranty,grade,price}))},
+ outdoor:{name:'Outdoor Gear',noun:'item',hue:40,grades:['New with tags','Like new','Used','Well used'],gl:'Condition',ship:['USPS Ground Advantage','UPS Ground'],base:10,add:4,lb:2,
+  tip:'List size and weight. Note any repairs, delamination or missing stakes.',fields:[t('brand','Brand'),t('item','Item'),t('size','Size',{opt:1}),t('weight','Weight',{opt:1})],
+  head:i=>`${i.brand} ${i.item}`,specs:i=>[i.size,i.weight],
+  samples:[['Durston','X-Mid 2 tent','2-person','','Like new',260],['Zpacks','Arc Haul pack','Medium','','Used',220],["Arc'teryx",'Beta AR jacket','M','','Used',290],['Enlightened Equipment','Revelation quilt','Regular','','Like new',230]].map(([brand,item,size,weight,grade,price])=>({brand,item,size,weight,grade,price}))},
+ denim:{name:'Raw Denim',noun:'pair',hue:220,grades:['Raw / unworn','One wash','Lightly worn','Faded'],gl:'Condition',ship:['USPS Ground Advantage','USPS Priority'],base:8,add:3,lb:1.8,
+  tip:'Lay them flat with measurements: waist, inseam, thigh and leg opening.',fields:[t('brand','Brand'),t('model','Model'),t('tag','Tagged size'),t('meas','Waist × inseam',{opt:1}),t('wears','Wears / washes',{opt:1})],
+  head:i=>`${i.brand} ${i.model}`,specs:i=>['Tag '+i.tag,i.meas,i.wears],
+  samples:[['Iron Heart','634S','33','34 × 34','~200 wears, 3 washes','Faded',210],['Samurai','S710XX','32','33 × 35','','Raw / unworn',190],['3sixteen','CT-100x','31','32 × 34','One soak','One wash',120],['Naked & Famous','Weird Guy','32','33 × 33','6 months','Lightly worn',70]].map(([brand,model,tag,meas,wears,grade,price])=>({brand,model,tag,meas,wears,grade,price}))},
+ bags:{name:'Bags',noun:'bag',hue:0,grades:['New with tags','Excellent','Very good','Good','Fair'],gl:'Condition',ship:['USPS Priority, insured','UPS Ground, insured'],base:12,add:5,lb:2,
+  tip:'Show the hardware, corners, interior and any date code or serial tag. Note patina or scuffs.',fields:[t('brand','Brand'),t('model','Model'),t('material','Material',{opt:1}),t('size','Size / dimensions',{opt:1}),t('incl','Dust bag, receipt etc.',{opt:1})],
+  head:i=>`${i.brand} ${i.model}`,specs:i=>[i.material,i.size,i.incl],
+  samples:[['Filson','Original Briefcase','Tin cloth + leather','16 in','','Very good',280],['Aer','Travel Pack 3','Ballistic nylon','35 L','Box','Excellent',190],['Tanner Goods','Utility Tote','Leather','Large','Dust bag','Good',210],['Porter Yoshida','Tanker 2-way briefcase','Nylon','Standard','','Excellent',240]].map(([brand,model,material,size,incl,grade,price])=>({brand,model,material,size,incl,grade,price}))},
+ eyewear:{name:'Eyewear',noun:'pair',hue:0,grades:['New','Like new','Light wear','Worn'],gl:'Condition',ship:['USPS Ground Advantage','USPS Priority'],base:7,add:2,lb:.4,
+  tip:'Photograph both lenses in light to show scratches, plus the temple arm with model and size printed.',fields:[t('brand','Brand'),t('model','Model'),t('size','Size (e.g. 48-22-145)',{opt:1}),t('lens','Lenses',{sel:['Rx-ready demo lenses','Sun lenses','Prescription (will need new lenses)','No lenses']}),t('incl','Case / cloth',{opt:1})],
+  head:i=>`${i.brand} ${i.model}`,specs:i=>[i.size,i.lens,i.incl],
+  samples:[['Oliver Peoples','O\'Malley','48-22-145','Rx-ready demo lenses','Case','Like new',210],['Moscot','Lemtosh','46-24-145','Sun lenses','Case, cloth','Light wear',170],['Ray-Ban','Wayfarer RB2140','50-22-150','Sun lenses','Case','Light wear',90],['Jacques Marie Mage','Dealan','49-23-150','Rx-ready demo lenses','Box, case','New',520]].map(([brand,model,size,lens,incl,grade,price])=>({brand,model,size,lens,incl,grade,price}))},
+ footwear:{name:'Footwear',noun:'pair',hue:0,grades:['Deadstock','Worn once','Light wear','Well worn'],gl:'Condition',ship:['USPS Ground Advantage','UPS Ground'],base:11,add:5,lb:3,
+  tip:'Shoot the outsoles, heel counters, size tag and insoles. Note resoles or creasing.',fields:[t('brand','Brand'),t('model','Model'),t('size','Size (US)'),t('width','Width / last',{opt:1}),t('incl','Box, trees, extras',{opt:1})],
+  head:i=>`${i.brand} ${i.model}`,specs:i=>['US '+i.size,i.width,i.incl],
+  samples:[['Viberg','Service Boot','9.5','2030 last','Box','Light wear',420],['Red Wing','Iron Ranger 8111','10','D','Box','Well worn',160],['New Balance','990v6','11','D','Box','Deadstock',190],['Alden','Indy 405','9','D, trubalance','Trees','Light wear',380]].map(([brand,model,size,width,incl,grade,price])=>({brand,model,size,width,incl,grade,price}))}
+};
+function art(cat,n){n=Math.abs(n|0);const K='#1e1b24',H='#ffffff';
+ const BG=[['#eef1ef','#dbe3de'],['#f0f2ed','#dfe6da'],['#edf0ef','#d7e0dc'],['#e9f2ec','#cfe4d6'],['#f1f2f1','#e0e4e2']][n%5];
+ const hl=(d)=>`<path d="${d}" fill="${H}" opacity=".55" stroke="none"/>`;
+ const g={
+  vinyl:`<rect x="30" y="48" width="96" height="100" rx="10" fill="#f5a623"/><path d="M38 126h80v14H38Z" fill="#d9861a" stroke="none"/>${hl('M42 60h40v8H42Z')}<circle cx="124" cy="104" r="50" fill="#2b2a33"/><circle cx="124" cy="104" r="36" fill="none" stroke="#4a4955" stroke-width="4"/><circle cx="124" cy="104" r="17" fill="#e84a4a"/><circle cx="124" cy="104" r="4" fill="${K}" stroke="none"/>${hl('M98 72a36 36 0 0 1 22-14')}`,
+  watch:`<rect x="82" y="22" width="36" height="156" rx="12" fill="#a8643a"/><path d="M86 150h28v22H86Z" fill="#8a4f2c" stroke="none"/><circle cx="100" cy="100" r="44" fill="#f5b52e"/><circle cx="100" cy="100" r="31" fill="#fff4dc"/><path d="M100 100V78M100 100l15 9" stroke-width="6"/><rect x="141" y="92" width="12" height="16" rx="4" fill="#f5b52e"/>${hl('M70 82a34 34 0 0 1 18-18l4 6a28 28 0 0 0-14 16Z')}`,
+  camera:`<path d="M62 60l10-16h40l10 16" fill="#3b7be0"/><rect x="28" y="58" width="144" height="98" rx="20" fill="#4a8fe7"/><path d="M32 128h136v8a18 18 0 0 1-18 18H50a18 18 0 0 1-18-18Z" fill="#3270c9" stroke="none"/><circle cx="100" cy="106" r="34" fill="#c9ced6"/><circle cx="100" cy="106" r="21" fill="#2b2a33"/>${hl('M90 96a10 10 0 0 1 10-6v6a4 4 0 0 0-4 4Z')}<circle cx="148" cy="80" r="8" fill="#e84a4a"/>${hl('M42 72h26v8H42Z')}`,
+  knife:`<path d="M24 136Q88 82 146 80L138 106Q88 124 24 136Z" fill="#dfe4ea"/><path d="M40 128Q90 104 136 100l-2 6Q88 120 40 132Z" fill="#b8c0cb" stroke="none"/><rect x="134" y="72" width="50" height="30" rx="12" transform="rotate(-14 134 72)" fill="#e84a4a"/>${hl('M60 112Q96 92 128 88l-2 6Q94 98 64 116Z')}<circle cx="160" cy="80" r="4" fill="${K}" stroke="none"/>`,
+  audio:`<path d="M48 120V98a52 52 0 0 1 104 0v22" fill="none" stroke="${K}" stroke-width="22"/><path d="M48 120V98a52 52 0 0 1 104 0v22" fill="none" stroke="#8b5cf6" stroke-width="10"/><rect x="30" y="108" width="40" height="62" rx="16" fill="#f472b6"/><rect x="130" y="108" width="40" height="62" rx="16" fill="#f472b6"/>${hl('M38 118h8v30h-8Z')}${hl('M138 118h8v30h-8Z')}`,
+  pc:`<rect x="22" y="66" width="156" height="72" rx="12" fill="#34c76b"/><path d="M26 118h148v8a10 10 0 0 1-10 10H36a10 10 0 0 1-10-10Z" fill="#27a557" stroke="none"/><circle cx="66" cy="100" r="24" fill="#2b2a33"/><circle cx="134" cy="100" r="24" fill="#2b2a33"/><circle cx="66" cy="100" r="7" fill="#c9ced6"/><circle cx="134" cy="100" r="7" fill="#c9ced6"/><rect x="40" y="138" width="70" height="16" rx="3" fill="#f5b52e"/>${hl('M32 74h30v7H32Z')}`,
+  outdoor:`<path d="M24 158L100 46l76 112Z" fill="#f97316"/><path d="M100 46l76 112h-40Z" fill="#dc5f0d" stroke="none"/><path d="M100 90l22 68H78Z" fill="#fcd34d"/><rect x="14" y="156" width="172" height="16" rx="8" fill="#34c76b"/>${hl('M90 70l-26 40 6 4 24-38Z')}`,
+  denim:`<path d="M58 30h84l12 140h-40l-14-84-14 84H46Z" fill="#3b6fd8"/><path d="M58 30h84v20H58Z" fill="#2c58b5"/><path d="M68 62q10 12 22 0M110 62q10 12 22 0" stroke="#fcd34d" stroke-width="4"/><circle cx="100" cy="40" r="5" fill="#fcd34d"/>${hl('M64 70l6 0-8 80h-6Z')}`,
+  bags:`<path d="M72 70V58a28 28 0 0 1 56 0v12" fill="none" stroke="${K}" stroke-width="18"/><path d="M72 70V58a28 28 0 0 1 56 0v12" fill="none" stroke="#c4773d" stroke-width="7"/><rect x="34" y="66" width="132" height="104" rx="22" fill="#d9874a"/><path d="M34 100h132v-12a22 22 0 0 0-22-22H56a22 22 0 0 0-22 22Z" fill="#b96a32"/><rect x="88" y="92" width="24" height="20" rx="5" fill="#f5b52e"/>${hl('M46 116h8v40h-8Z')}`,
+  eyewear:`<path d="M22 92L12 78M178 92l10-14" stroke-width="12"/><circle cx="64" cy="106" r="34" fill="#7ed6a0"/><circle cx="136" cy="106" r="34" fill="#7ed6a0"/><path d="M98 100q2-8 4 0" stroke-width="10"/>${hl('M44 100a22 22 0 0 1 14-18l4 6a16 16 0 0 0-10 14Z')}${hl('M116 100a22 22 0 0 1 14-18l4 6a16 16 0 0 0-10 14Z')}`,
+  footwear:`<path d="M30 70h50v38q14 10 40 14l40 8q16 4 16 20v10H30Z" fill="#e84a4a"/><path d="M80 82v26q14 10 40 14l-8 12-38-4Z" fill="#ffffff"/><rect x="24" y="150" width="160" height="22" rx="10" fill="#f4f1ea"/><path d="M90 96h10M92 108h12" stroke-width="5"/>${hl('M40 80h8v50h-8Z')}`
+ };
+ return `<span class="glass"><svg viewBox="0 0 200 200" aria-hidden="true"><defs><filter id="ds" x="-10%" y="-10%" width="130%" height="130%"><feDropShadow dx="5" dy="7" stdDeviation="1.2" flood-color="#1e1b24" flood-opacity=".22"/></filter><pattern id="gp" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#ffffff" stroke-opacity=".6" stroke-width="1"/></pattern></defs><rect width="200" height="200" fill="${BG[0]}"/><rect width="200" height="200" fill="url(#gp)"/><circle cx="100" cy="104" r="78" fill="${BG[1]}"/><g transform="translate(14 14) scale(.86)" filter="url(#ds)" stroke="${K}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">${g[cat]}</g></svg></span>`}
+
+let uid=100;
+const S={view:'seller',user:'cratedigger_den',cat:null,quiz:{step:0,cat:null,mode:'both',zip:'80302',ship:null,samples:true,places:['reddit','facebook']},places:['reddit'],shareTab:'reddit',tagPhoto:null,tagOk:false,published:false,items:[],offers:[],orders:[],cart:[],draft:{},ocr:null,offerOpen:null,paid:null,resetArm:false};
+const C=()=>CATS[S.cat];
+const item=id=>S.items.find(i=>i.id===id);
+const SVC={'FedEx 2Day':{b:26,a:8,hi:1,sub:'2 business days · insured for full value · signature required'},'FedEx Express Saver':{b:21,a:7,hi:1,sub:'3 business days · insured for full value · signature required'},'UPS 2nd Day Air':{b:25,a:8,hi:1,sub:'2 business days · insured for full value · signature required'},'UPS Ground, insured':{b:16,a:6,hi:1,sub:'1-5 business days · insured for full value · signature required'},
+ 'USPS Ground Advantage':{b:0,a:0,sub:'2-5 business days · up to $100 coverage included'},'USPS Priority Mail':{b:4,a:1,sub:'1-3 business days · up to $100 coverage included'},'USPS Media Mail':{b:-1,a:-.5,sub:'2-8 business days · records and books only'},'UPS Ground':{b:3,a:1,sub:'1-5 business days'}};
+const HI=['FedEx 2Day','FedEx Express Saver','UPS 2nd Day Air','UPS Ground, insured'];
+const LO=k=>k==='vinyl'?['USPS Media Mail','USPS Ground Advantage','USPS Priority Mail','UPS Ground']:['USPS Ground Advantage','USPS Priority Mail','UPS Ground'];
+const HV=k=>k==='vinyl'?150:300;
+const rate=(svc,n,cat)=>{const v=SVC[svc],c=CATS[cat];return n?(v.hi?v.b+(n-1)*v.a:c.base+v.b+(n-1)*(c.add+v.a)):0};
+const svcFor=val=>val>=S.hv?S.hi:S.lo;
+const ship=(n,val)=>rate(svcFor(val),n,S.cat);
+const dol=n=>'$'+Number(n).toLocaleString('en-US');
+const head=i=>C().head(i),specs=i=>C().specs(i).filter(Boolean);
+
+const PLACES={
+ reddit:{name:'Reddit',sub:'Trading subs like r/VinylCollectors or r/Watchexchange',rep:'142 confirmed trades on Reddit',tip:'Uses the usual [WTS] title format. Partner subs approve shop links in sale posts.'},
+ facebook:{name:'Facebook groups',sub:'Buy, sell and trade groups',rep:'Group member since 2021',tip:'Some groups block links in posts. If yours does, post the photos and put the link in the first comment.'},
+ forum:{name:'Forums',sub:'Hobby forums with feedback threads',rep:'+58 forum feedback',tip:'Written in BBCode, which most forums use. Add the link to your feedback thread before posting.'},
+ discord:{name:'Discord',sub:'Server marketplace channels',rep:'Verified seller in 2 servers',tip:'Post in the server\'s marketplace or for-sale channel.'}};
+const plural=n=>n==='knife'?'knives':/(ch|sh)$/.test(n)?n+'es':n+'s';
+function post(k){const live=S.items.filter(i=>i.status!=='sold'&&i.price>0),n=live.length,w=n===1?C().noun:plural(C().noun),L='https://'+link(),top=live.slice(0,3).map(i=>head(i)+' ('+i.grade+') $'+i.price);
+ if(k==='reddit')return `[WTS] [USA] [H] ${n} ${w}: ${top.slice(0,2).join(', ')} and more [W] PayPal\n\nTimestamp, photos and full list with grades: ${L}\n\nBuy it now or send an offer in the shop. Payments are held until delivery, and multiples ship together.`;
+ if(k==='facebook')return `Selling ${n} ${w}, all graded and photographed.\n\n${top.map(x=>'- '+x).join('\n')}\n\nEverything else, plus buy it now or offers, is here: ${L}\nYour payment is held until your order arrives. Combined shipping on multiples.`;
+ if(k==='forum')return `[b]FS: ${n} ${w}[/b]\n\n${top.map(x=>'[*] '+x).join('\n')}\n\nFull list, photos and timestamp: [url=${L}]my shop[/url]\nPayments held until delivery. Feedback: [url=YOUR-FEEDBACK-THREAD]my feedback thread[/url]`;
+ return `Selling ${n} ${w} (${top[0]||''} and more). Buy it now or offer: ${L} Payments held until delivery.`}
+const BRANDS={watch:['Grand Seiko','Seiko','Omega','Rolex','Tudor','Casio','Hamilton','Citizen','Tissot','Longines','Breitling','TAG Heuer','Oris','Sinn','Orient','Timex','Cartier','IWC','Panerai','Zenith'],camera:['Fujifilm','Fuji','Canon','Nikon','Sony','Leica','Olympus','Pentax','Panasonic','Ricoh','Sigma','Hasselblad','Mamiya','Minolta','Contax'],knife:['Chris Reeve','Spyderco','Benchmade','Shirogorov','Kershaw','Zero Tolerance','Microtech','Hinderer','Buck','Victorinox','CRKT','Civivi','We Knife'],audio:['Sennheiser','Moondrop','Schiit','Topping','Audio-Technica','Beyerdynamic','Hifiman','Focal','Sony','AKG','FiiO','Shure','Grado','Audeze'],pc:['NVIDIA','AMD','Intel','ASUS','MSI','Gigabyte','EVGA','Corsair','G.Skill','Samsung','Western Digital','Crucial','Kingston'],outdoor:["Arc'teryx",'Patagonia','Durston','Zpacks','Enlightened Equipment','Big Agnes','MSR','Osprey','Hyperlite','Gossamer Gear','Nemo','REI'],denim:['Iron Heart','Samurai','3sixteen','Naked & Famous','Momotaro','Pure Blue Japan','Oni',"Levi's",'Flat Head','Sugar Cane','Japan Blue'],bags:['Filson','Aer','Tanner Goods','Porter','Peak Design','Tom Bihn','Bellroy','Mystery Ranch','Chrome','Herschel','Fjallraven','Coach'],eyewear:['Oliver Peoples','Moscot','Ray-Ban','Jacques Marie Mage','Persol','Garrett Leight','Warby Parker','Oakley','Lindberg','Tom Ford','Cutler and Gross'],footwear:['Viberg','Red Wing','New Balance','Alden','Nike','Adidas','Jordan','Allen Edmonds',"White's",'Wesco','Converse','Vans','Asics','Salomon']};
+const BKEY={knife:'maker'};
+const SCAN={vinyl:'the back cover or center label',watch:'the caseback, warranty card or box label',camera:'the model name and the shutter count screen',knife:'the blade markings or box label',audio:'the model name on the box or product',pc:'the box label or the sticker on the part',outdoor:'the tag or label',denim:'the leather patch and size tag',bags:'the brand tag inside',eyewear:'the inside of the temple arm',footwear:'the size tag inside the tongue'};
+const SAMPLE={vinyl:['FLEETWOOD MAC','RUMOURS','WARNER BROS. BSK 3010','1977'],watch:['SEIKO','PROSPEX SPB143J1','2020'],camera:['FUJIFILM','X-T4','SHUTTER COUNT 12400'],knife:['CHRIS REEVE','LARGE INKOSI','S45VN'],audio:['SENNHEISER','HD 600','HEADPHONES'],pc:['NVIDIA','GEFORCE RTX 3090','FOUNDERS EDITION'],outdoor:['DURSTON','X-MID 2','2 PERSON TENT'],denim:['IRON HEART','634S','SIZE 33'],bags:['FILSON','ORIGINAL BRIEFCASE','TIN CLOTH'],eyewear:['MOSCOT','LEMTOSH','46-24-145'],footwear:['NEW BALANCE','990V6','US 11 D']};
+const ACR=['RTX','GTX','RX','HD','DAC','IEM','SSD','USB','AR','XL','II','III','IV','LP','EP','NIB','GS','BB'];const tc=s=>s.split(/\s+/).map(w=>/\d/.test(w)||ACR.includes(w.toUpperCase())?w:w.split('-').map(p=>p.charAt(0).toUpperCase()+p.slice(1).toLowerCase()).join('-')).join(' ');
+function parseOCR(cat,text){const lines=text.split(/\n/).map(l=>l.replace(/[|_~`]+/g,' ').replace(/\s+/g,' ').trim()).filter(l=>l.length>1),all=lines.join(' '),f={};
+ const yr=all.match(/\b(19[4-9]\d|20[0-3]\d)\b/),pr=all.match(/\$\s?(\d{1,6})/);if(pr)f.price=pr[1];
+ if(cat==='vinyl'){const t=lines.filter(l=>!/\d{3}/.test(l));if(t[0])f.artist=tc(t[0]);if(t[1])f.title=tc(t[1]);const cn=all.match(/\b[A-Z]{2,5}[\s-]?\d{3,6}\b/);f.press=[yr&&yr[1],cn&&cn[0]].filter(Boolean).join(' · ')}
+ else{const list=BRANDS[cat]||[],key=BKEY[cat]||'brand';let bi=-1,b='';
+  for(const br of list){const i=lines.findIndex(l=>l.toLowerCase().includes(br.toLowerCase()));if(i>=0){bi=i;b=br;break}}
+  if(b){f[key]=b;const rest=lines[bi].slice(lines[bi].toLowerCase().indexOf(b.toLowerCase())+b.length).trim();var mdl=rest||lines[bi+1]||''}else{f[key]=tc(lines[0]||'');var mdl=lines[1]||''}
+  const mk=cat==='outdoor'?'item':'model';
+  if(cat==='watch'){const rr=all.match(/Ref\.?\s*([A-Z0-9][A-Z0-9.\-]{4,})/i),rf=rr?[rr[1]]:all.match(/\b(?=[A-Z0-9.\-]*\d)(?=[A-Z0-9.\-]*[A-Z])[A-Z0-9][A-Z0-9.\-]{4,}\b/);if(rf){f.ref=rf[0];mdl=mdl.replace(rf[0],'').trim()}if(yr)f.year=yr[1]}
+  if(cat==='camera'){const sc=all.match(/(?:shutter count|actuations|shots)\D{0,6}(\d[\d,]{2,})/i);if(sc){f.shutter=Number(sc[1].replace(/,/g,'')).toLocaleString('en-US');mdl=mdl.replace(sc[0],'').trim()}f.type=/\d+\s?mm|f\/\d/i.test(all)?'Lens':'Body';const mt=all.match(/\b(Sony E|Nikon Z|Nikon F|Canon RF|Canon EF|Fuji X|L-mount|M43|Leica M)\b/i);if(mt)f.mount=mt[0]}
+  if(cat==='knife'){const st=all.match(/\b(S\d{2}V\w*|M390|20CV|CPM[- ]?\w+|VG-?10|D2|MagnaCut|Elmax|14C28N)\b/i);if(st){f.steel=st[0].toUpperCase();if(mdl.toUpperCase()===f.steel)mdl=lines[bi+2]||''}}
+  if(cat==='audio'){const ty=['Headphones','IEMs','DAC','Amp','Speakers'].find(x=>new RegExp(x.replace(/s$/,''),'i').test(all));if(ty)f.type=ty}
+  if(cat==='pc'){f.type=/RTX|GTX|RX\s?\d|GeForce|Radeon/i.test(all)?'GPU':/Ryzen|Core i\d|Xeon/i.test(all)?'CPU':/DDR\d/i.test(all)?'RAM':/SSD|NVMe|\bTB\b/i.test(all)?'Storage':'Other'}
+  if(cat==='denim'){const sz=all.match(/\b(?:SIZE|W)\s?(\d{2})\b/i);if(sz)f.tag=sz[1]}
+  if(cat==='bags'){const m=all.match(/\b(tin cloth|leather|ballistic nylon|nylon|canvas|waxed canvas|suede)\b/i);if(m)f.material=tc(m[0])}
+  if(cat==='eyewear'){const sz=all.match(/\b(\d{2})\D{1,2}(\d{2})\D{1,2}(\d{3})\b/);if(sz){f.size=`${sz[1]}-${sz[2]}-${sz[3]}`;mdl=mdl.replace(sz[0],'').trim()}}
+  if(cat==='footwear'){const sz=all.match(/\b(?:US|SIZE)\s?(\d{1,2}(?:\.5)?)\b/i);if(sz){f.size=sz[1];mdl=mdl.replace(sz[0],'').trim()}const w=all.match(/\b(?:US\s?\d{1,2}(?:\.5)?\s)([A-E]{1,2})\b/);if(w)f.width=w[1]}
+  if(mdl)f[mk]=tc(mdl)}
+ Object.keys(f).forEach(k=>{if(!f[k])delete f[k]});return f}
+function sampleLabel(cat){const c=document.createElement('canvas');c.width=900;c.height=600;const x=c.getContext('2d');x.fillStyle='#c9b497';x.fillRect(0,0,900,600);x.fillStyle='#ffffff';x.fillRect(110,90,680,420);x.fillStyle='#111';x.textBaseline='top';const L=SAMPLE[cat]||SAMPLE.vinyl;L.forEach((t,i)=>{x.font=(i===0?'bold 64px':'bold 48px')+' Arial, Helvetica, sans-serif';x.fillText(t,150,130+i*(i===0?0:1)*86+(i?40:0))});return c.toDataURL('image/png')}
+function shrink(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.88))};im.onerror=rej;im.src=r.result};r.onerror=rej;r.readAsDataURL(file)})}
+let tessP;function loadTess(){return tessP||(tessP=new Promise((res,rej)=>{if(window.Tesseract)return res(window.Tesseract);const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=()=>window.Tesseract?res(window.Tesseract):rej(new Error('no lib'));s.onerror=()=>{tessP=null;rej(new Error('load'))};document.head.appendChild(s)}))}
+async function runOCR(src){S.draft.photo=src;S.ocr={state:'reading'};render();
+ try{const T=await loadTess();const w=await T.createWorker('eng',1,{logger:m=>{const el=$('#ocrStatus');if(el&&m.status)el.textContent=m.status.charAt(0).toUpperCase()+m.status.slice(1)+(m.progress?` · ${Math.round(m.progress*100)}%`:'')}});
+  const {data}=await w.recognize(src);await w.terminate();const f=parseOCR(S.cat,data.text||'');
+  Object.entries(f).forEach(([k,v])=>{if(!S.draft[k])S.draft[k]=v});S.ocr={state:'done',found:f};toast(Object.keys(f).length?'Filled in from your photo':'Couldn\'t read much from that photo')}
+ catch(e){S.ocr={state:'error'}}
+ render()}
+function startShop(){const q=S.quiz;S.draft={};S.ocr=null;S.cat=q.cat;S.hi=q.hi||HI[0];S.lo=q.lo||LO(q.cat)[0];S.hv=q.hv||HV(q.cat);S.zip=q.zip;S.mode=q.mode;S.places=q.places.length?q.places:['reddit'];S.shareTab=S.places[0];
+ S.items=q.samples?C().samples.map((s,n)=>({...s,id:++uid,offers:q.mode!=='bin',hue:n+Object.keys(CATS).indexOf(S.cat),status:'available'})):[];
+ S.offers=[];S.orders=[];S.cart=[];
+ if(q.samples&&S.items.length>3){const off=S.items[3];off.offers=true;S.offers.push({id:++uid,itemId:off.id,buyer:'groove_hound',amount:Math.round(off.price*.85),status:'pending'});
+  const so=S.items[2];so.status='sold';S.orders.push({id:++uid,buyer:'side_b_sam',addr:{name:'Sam Ortiz',line1:'412 Alder St Apt 3',city:'Portland',st:'OR',zip:'97205'},items:[{itemId:so.id,price:so.price}],status:'paid',tracking:''})}}
+
+function quiz(){const q=S.quiz,cat=q.cat&&CATS[q.cat];
+ const prog=`<div class="prog" aria-label="Step ${q.step+1} of 4">${[0,1,2,3].map(n=>`<i class="${n<=q.step?'on':''}"></i>`).join('')}</div>`;
+ let body='';
+ if(q.step===0)body=`<h1>What are you selling?</h1><p class="muted">Pick one. Each category gets its own listing form, grading scale and shipping defaults.</p><div class="tiles">${Object.entries(CATS).map(([k,c],n)=>`<button class="tile" data-a="qcat" data-k="${k}" aria-pressed="${q.cat===k}">${art(k,n)}<b>${c.name}</b></button>`).join('')}</div>`;
+ if(q.step===1)body=`<h1>How do you want to sell?</h1><p class="muted">You can still change this on each item later.</p><div class="opts">${[['bin','Buy it now only','Fixed prices. First to pay wins.'],['both','Buy it now or make an offer','Buyers can pay your price or send an offer you accept or decline.'],['offers','Mostly offers','Every item takes offers. Good for rare pieces with no clear price.']].map(([k,tt,s])=>`<button class="opt" data-a="qmode" data-k="${k}" aria-pressed="${q.mode===k}">${tt}<span>${s}</span></button>`).join('')}</div>`;
+ if(q.step===2)body=`<h1>Where will you share it?</h1><p class="muted">Pick every place you trade. One shop link works in all of them, and your reputation from each shows on the shop.</p><div class="opts">${Object.entries(PLACES).map(([k,pl])=>`<button class="opt" data-a="qplace" data-k="${k}" aria-pressed="${q.places.includes(k)}">${pl.name}<span>${pl.sub}</span></button>`).join('')}</div>`;
+ if(q.step===3){const hv=q.hv||HV(q.cat),hi=q.hi||HI[0],lo=q.lo||LO(q.cat)[0],o=(a,k,cur,n)=>`<button class="opt" data-a="${a}" data-k="${esc(k)}" aria-pressed="${cur===k}">${esc(k)}<span>${SVC[k].sub} · about ${money(rate(k,1,q.cat))} (sample rate)</span></button>`;
+  body=`<h1>Shipping</h1><p class="muted">We'll make the labels and pick the carrier by order value: insured FedEx or UPS for high-value orders, cheaper options for the rest.</p>
+  <label class="f" style="margin-top:16px;max-width:260px">High-value starts at ($)<input id="qHv" type="number" min="1" inputmode="numeric" value="${hv}"></label>
+  <h3 style="margin-top:18px">Orders ${dol(hv)} and up</h3><div class="opts" style="margin-top:10px">${HI.map(k=>o('qhi',k,hi)).join('')}</div>
+  <h3 style="margin-top:18px">Orders under ${dol(hv)}</h3><div class="opts" style="margin-top:10px">${LO(q.cat).map(k=>o('qlo',k,lo)).join('')}</div>
+  <div class="form"><label class="f">Ship-from ZIP<input id="qZip" inputmode="numeric" maxlength="5" value="${esc(q.zip)}"></label><label class="tog" style="align-self:end;white-space:normal"><input type="checkbox" id="qSamp" ${q.samples?'checked':''}> Start with sample listings</label></div>`;}
+ const can=q.step===0?!!q.cat:q.step===2?q.places.length>0:true,B=S.building;
+ const shipHi=cat?(q.hi||HI[0]):'',shipLo=cat?(q.lo||LO(q.cat)[0]):'',shipHv=cat?(q.hv||HV(q.cat)):0,shipV=cat?shipHi+' / '+shipLo:'',vals=[cat?`${art(q.cat,Object.keys(CATS).indexOf(q.cat))}${cat.name}`:'',MODES[q.mode],q.places.map(k=>PLACES[k].name).join(' + '),shipV&&esc(shipHi.split(',')[0]+' + '+shipLo)];
+ const fed=B?4:q.step,toks=vals.map((v,n)=>n<fed&&v?`<span class="tok${n===fed-1&&!B?' new':''}">${v}</span>`:n===q.step&&!B?`<span class="tok wait">${v||'waiting…'}</span>`:'').join('');
+ const ro=B?'Building…':q.step===0?(cat?`${cat.name}: ${cat.fields.length+2}-field listing form, grades ${cat.grades.join(' / ')}`:'Waiting for a category…'):q.step===1?{bin:'Every item gets a fixed price and a Buy it now button.',both:'Every item gets Buy it now plus an offer box.',offers:'Every item gets an offer box. You accept or decline.'}[q.mode]:q.step===2?(q.places.length?`${q.places.length} post format${q.places.length>1?'s':''} and ${q.places.length} reputation badge${q.places.length>1?'s':''} on the shop`:'Pick at least one place.'):`Labels from ${esc(q.zip||'your ZIP')}: ${esc(shipHi)} at ${dol(shipHv)}+, ${esc(shipLo)} below`;
+ const LAMPS=['Category','How to sell','Where','Shipping'];
+ const gear=`<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="17" fill="none" stroke="currentColor" stroke-width="8" stroke-dasharray="6 4.68"/><circle cx="24" cy="24" r="13" fill="currentColor"/><circle cx="24" cy="24" r="4" fill="#2a302f"/></svg>`;
+ if(B)body=`<h1>Building your shop…</h1><ol class="log">${[`Loading the ${esc(lc(cat.name))} listing form`,`Setting grades: ${cat.grades.join(' / ')}`,`Turning on ${MODES[q.mode].toLowerCase()}`,`Formatting posts for ${q.places.map(k=>PLACES[k].name).join(', ')}`,`Loading ${esc(shipHi)} labels for ${dol(shipHv)}+ orders, ${esc(shipLo)} for the rest`,'Locking the link until your timestamp photo'].map((l,n)=>`<li style="animation-delay:${.15+n*.35}s">${l}</li>`).join('')}</ol>`;
+ return `<section class="mach quiz${B?' running':''}" aria-label="Pop-up shop maker">
+ <div class="plate"><div class="gears">${gear}${gear}</div><div class="nm"><b>POP-UP SHOP MAKER</b><span>Feed in 4 answers. Out comes your shop.</span></div>
+  <div class="lamps" aria-label="Input ${q.step+1} of 4">${LAMPS.map((l,n)=>`<div class="lamp ${n<q.step?'on':n===q.step?'cur':''}"><i></i><span>${l}</span></div>`).join('')}</div></div>
+ <div class="hopper">${B?'':`<div class="slot-lbl">INPUT ${q.step+1} OF 4</div>`}${body}</div>
+ <div class="beltrow"><div class="belt" aria-label="Inputs so far"><div class="tokens">${toks}</div></div>
+  <div class="out"><b>OUTPUT</b><div class="mini">${[0,1,2,3].map(n=>`<i class="${n<fed?'on':''}"></i>`).join('')}</div><small>${B?'4/4':fed+'/4'}</small>${B?`<div class="ticket">Your shop<br>is ready</div>`:''}</div></div>
+ <div class="readout" role="status">${ro}</div>
+ <div class="qnav"><button class="sec" data-a="qback" ${q.step&&!B?'':'style="visibility:hidden"'}>Back</button><button class="pri" data-a="qnext" ${can&&!B?'':'disabled'}>${B?'Building…':q.step===3?'Build my shop ⚙':'Feed it in ▸'}</button></div></section>`}
+const MODES={bin:'Buy it now only',both:'Buy it now + offers',offers:'Mostly offers'};
+
+const ready=()=>({items:S.items.some(i=>i.price>0&&i.status!=='sold'),photo:!!S.tagPhoto,ok:S.tagOk&&!!S.tagPhoto});
+const canPublish=()=>{const r=ready();return r.items&&r.photo&&r.ok};
+const link=()=>`popup.shop/u/${S.user}/${S.cat}-drop`;
+function samplePhoto(){const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#8a6a4a"/><rect x="20" y="30" width="150" height="150" fill="#d9534a"/><rect x="60" y="60" width="150" height="150" fill="#3b6fd8"/><rect x="100" y="90" width="150" height="150" fill="#e9b949"/><g transform="rotate(-6 300 200)"><rect x="210" y="150" width="170" height="110" fill="#fbfbf6"/><text x="225" y="195" font-family="Comic Sans MS,cursive" font-size="20" fill="#1d2b8f">u/${S.user}</text><text x="225" y="230" font-family="Comic Sans MS,cursive" font-size="22" fill="#1d2b8f">${today}</text></g></svg>`;return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)}
+
+function seller(){
+ if(!S.cat)return quiz();
+ const r=ready(),c=C();
+ const st=(done,n,tt,sub,extra='')=>`<div class="step"><div class="dot ${done?'done':''}">${done?'✓':n}</div><div style="flex:1"><b>${tt}</b><div class="muted">${sub}</div>${extra}</div></div>`;
+ const photo=`<div class="tag">${S.tagPhoto?`<img src="${S.tagPhoto}" alt="Your timestamp photo">`:''}<label style="display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;border:1.5px solid var(--line);font-weight:600;cursor:pointer">${S.tagPhoto?'Replace photo':'Upload photo'}<input id="photoIn" type="file" accept="image/*" style="display:none"></label><button class="sec" data-a="sample">Use sample photo</button></div><div class="tip">${esc(c.tip)}</div>`;
+ const confirm=`<label class="tog" style="margin-top:10px;white-space:normal"><input type="checkbox" id="tagOk" ${S.tagOk?'checked':''} ${S.tagPhoto?'':'disabled'}> My username and today's date (${today}) are on paper, next to the items, in the photo</label>`;
+ const pend=S.offers.filter(o=>o.status==='pending');
+ const fld=f=>f.sel?`<label class="f">${f.l}<select id="n_${f.k}">${f.sel.map(o=>`<option ${S.draft[f.k]===o?'selected':''}>${esc(o)}</option>`).join('')}</select></label>`:`<label class="f">${f.l}${f.opt?' (optional)':''}<input id="n_${f.k}" value="${esc(S.draft[f.k]||'')}" ${f.opt?'':'required'}></label>`;
+ return `
+ <section class="card">
+  <div class="tray">MADE BY THE SHOP MAKER <span class="tok">${art(S.cat,Object.keys(CATS).indexOf(S.cat))}${esc(c.name)}</span><span class="tok">${MODES[S.mode]}</span><span class="tok">${S.places.map(k=>PLACES[k].name).join(' + ')}</span><span class="tok">${esc(S.hi.split(',')[0])} + ${esc(S.lo)}</span></div>
+  <div class="head"><h2>Your ${esc(lc(c.name))} shop</h2>${S.published?'<span class="chip ok">● Live</span>':'<span class="chip warn">Draft · no link yet</span>'}</div>
+  <p class="muted" style="margin:0">Orders ${dol(S.hv)}+ ship ${esc(S.hi)}; the rest ship ${esc(S.lo)}. From ${esc(S.zip)}. <button class="dan" data-a="reset" style="min-height:32px;padding:0 6px">${S.resetArm?'Tap again to start over':'Change category'}</button></p>
+  <div class="steps">
+   ${st(r.items,1,`Price at least one ${c.noun}`,r.items?S.items.filter(i=>i.status!=='sold').length+' listed':'Add listings below')}
+   ${st(r.photo,2,'Add a timestamp photo','Your items with your username and the date written on paper',photo)}
+   ${st(r.ok,3,'Confirm the tag is readable','Mods and buyers check this before they trust a sale',confirm)}
+  </div>
+  ${S.published?`<div class="linkbox"><code>${esc(link())}</code><button class="pri" data-a="copy">Copy link</button></div>`:`<button class="pri" data-a="publish" ${canPublish()?'':'disabled'} style="width:100%">Publish and create link</button>`}
+ </section>
+ ${S.published?`<section class="card"><div class="head"><h2>Share it</h2><span class="muted">One link, formatted for each place</span></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">${S.places.map(k=>`<button class="${S.shareTab===k?'pri':'sec'}" data-a="stab" data-k="${k}">${PLACES[k].name}</button>`).join('')}</div>
+  <textarea readonly aria-label="Post text for ${PLACES[S.shareTab].name}" style="width:100%;min-height:230px;margin-top:12px;padding:12px;font:14px/1.5 Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:2px dashed var(--mk);border-radius:var(--sk);resize:vertical">${esc(post(S.shareTab))}</textarea>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px"><button class="pri" data-a="copyPost">Copy post</button><span class="muted" style="flex:1;min-width:200px">${PLACES[S.shareTab].tip}</span></div>
+  <div style="margin-top:14px;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="muted">Reputation shown on your shop:</span>${S.places.map(k=>`<span class="chip ok">✓ ${PLACES[k].rep}</span>`).join('')}</div>
+ </section>`:''}
+ <section class="card">
+  <div class="head"><h2>Listings</h2><span class="muted">${esc(c.gl)} · ${c.grades.join(' / ')}</span></div>
+  <div class="inv">${S.items.length?S.items.map(i=>`<div class="row">${i.photo?`<span class="glass"><img class="ph" src="${i.photo}" alt=""></span>`:art(S.cat,i.hue)}<div><b>${esc(head(i))}</b><span class="muted">${esc(specs(i).join(' · '))}${i.status==='sold'?' · <b style="display:inline;color:var(--ok)">Sold</b>':''}</span></div>
+   <select data-f="grade" data-id="${i.id}" aria-label="${esc(c.gl)}">${c.grades.map(g=>`<option ${g===i.grade?'selected':''}>${esc(g)}</option>`).join('')}</select>
+   <input data-f="price" data-id="${i.id}" type="number" min="0" step="1" value="${i.price}" aria-label="Price in dollars">
+   <label class="tog"><input type="checkbox" data-f="offers" data-id="${i.id}" ${i.offers?'checked':''}> Offers</label>
+   <button class="dan" data-a="del" data-id="${i.id}" aria-label="Remove ${esc(head(i))}">Remove</button></div>`).join(''):'<p class="muted">No listings yet. Add your first below.</p>'}</div>
+  <form class="add" id="addF"><h3>Add a ${c.noun}</h3>
+  <div class="scan" style="grid-column:1/-1;display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:12px;border:2px dashed var(--mk);border-radius:var(--sk);background:var(--bluebg)">
+   ${S.draft.photo?`<img src="${S.draft.photo}" alt="Photo you scanned" style="width:84px;height:84px;object-fit:cover;border-radius:8px;border:2px solid var(--mk)">`:''}
+   <div style="flex:1;min-width:220px;display:grid;gap:4px"><b>Scan a photo to fill this in</b><span class="muted">Snap ${SCAN[S.cat]}. We read the text, fill in what we can, and use the photo for the listing.</span>
+    <span id="ocrStatus" class="muted" role="status" style="font-weight:600;color:${S.ocr&&S.ocr.state==='error'?'var(--redink)':'var(--ink)'}">${!S.ocr?'':S.ocr.state==='reading'?'Starting the text reader…':S.ocr.state==='error'?'Couldn\'t start the text reader here. It downloads its reading files the first time, and this preview may block that. It works on your hosted site.':Object.keys(S.ocr.found).length?'Found: '+Object.entries(S.ocr.found).map(([k,v])=>esc(v)).join(' · ')+'. Check these before adding.':'Couldn\'t read much. Try a closer, well-lit photo of the label.'}</span></div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><label class="pri" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:var(--sk);cursor:pointer;font:700 18px Inter,system-ui,sans-serif;color:#fff">Scan photo<input id="scanIn" type="file" accept="image/*" capture="environment" style="display:none"></label><button type="button" class="sec" data-a="scanSample">Try a sample label</button></div>
+  </div>
+  ${c.fields.map(fld).join('')}<label class="f">${esc(c.gl)}<select id="n_grade">${c.grades.map(g=>`<option ${S.draft.grade===g?'selected':''}>${esc(g)}</option>`).join('')}</select></label><label class="f">Price ($)<input id="n_price" type="number" min="1" value="${esc(S.draft.price||'')}" required></label><button class="sec">Add listing</button></form>
+ </section>
+ ${S.published?`<section class="card"><div class="head"><h2>Offers</h2><span class="chip">${pend.length} pending</span></div><div class="list">${pend.length?pend.map(o=>{const i=item(o.itemId);return `<div class="line"><div><b>${money(o.amount)}</b> from u/${esc(o.buyer)}<div class="muted">${esc(head(i))} · asking ${money(i.price)}</div></div><div style="display:flex;gap:8px"><button class="sec" data-a="decline" data-id="${o.id}">Decline</button><button class="pri" data-a="accept" data-id="${o.id}">Accept</button></div></div>`}).join(''):'<p class="muted">No pending offers.</p>'}</div></section>
+ <section class="card"><div class="head"><h2>Orders</h2>${S.orders.some(o=>o.status==='paid')?`<button class="pri" data-a="labelAll">Create all labels (${S.orders.filter(o=>o.status==='paid').length})</button>`:''}</div>
+  <div class="list">${S.orders.length?S.orders.map(order).join(''):'<p class="muted">No orders yet. Switch to Buyer view to place one.</p>'}</div></section>`:''}
+ <p class="sample">Sample shop with made-up buyers, addresses, rates and tracking numbers. No real payments or labels.</p>`;
+}
+
+const STAT={paid:['warn','Paid · payment held'],labeled:['','Label ready'],shipped:['','In transit · funds held'],delivered:['ok','Delivered · funds released']};
+function order(o){const sub=o.items.reduce((a,b)=>a+b.price,0),sh=ship(o.items.length,sub),svc=svcFor(sub),[cls,txt]=STAT[o.status];
+ const btn={paid:`<button class="pri" data-a="label" data-id="${o.id}">Create label</button>`,labeled:`<button class="pri" data-a="ship" data-id="${o.id}">Mark shipped</button>`,shipped:`<button class="sec" data-a="deliver" data-id="${o.id}">Simulate delivery</button>`,delivered:''}[o.status];
+ return `<div class="line" style="display:block"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><div><b>u/${esc(o.buyer)}</b> · ${o.items.length} ${o.items.length>1?'items':C().noun} · ${money(sub+sh)}<div class="muted">${o.items.map(x=>esc(head(item(x.itemId)))).join(', ')}</div></div><span class="chip ${cls}">${txt}</span></div>
+ ${o.tracking?`<div class="label" role="img" aria-label="Shipping label preview"><div>FROM u/${esc(S.user)} · ${esc(S.zip)}</div><div><b>${esc(svc.toUpperCase())}</b> · ${(o.items.length*C().lb+.3).toFixed(1)} lb</div><div>SHIP TO<br><b style="font-size:15px">${esc(o.addr.name)}<br>${esc(o.addr.line1)}<br>${esc(o.addr.city)}, ${esc(o.addr.st)} ${esc(o.addr.zip)}</b></div><div><div class="bars"></div><div style="text-align:center;letter-spacing:1px">${o.tracking}</div></div></div>`:''}
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${btn}${o.tracking?`<button class="sec" data-a="copyT" data-id="${o.id}">Copy tracking</button>`:''}</div></div>`}
+
+function buyer(){
+ if(!S.cat||!S.published)return `<section class="card"><h2>Shop not live yet</h2><p class="locked" style="margin-top:12px">This link doesn't exist until the seller finishes setup, adds a timestamp photo and publishes. Switch to Seller to continue.</p></section>`;
+ const c=C(),live=S.items.filter(i=>i.price>0),sub=S.cart.reduce((a,id)=>a+cartPrice(id),0),sh=ship(S.cart.length,sub),svc=svcFor(sub);
+ return `
+ <section class="card"><div class="seller"><div class="av">${esc(S.user[0].toUpperCase())}</div><div style="flex:1"><h2>u/${esc(S.user)}'s ${esc(lc(c.name))} drop</h2><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><span class="chip ok">✓ Timestamp ${today}</span>${S.places.map(k=>`<span class="chip">${PLACES[k].rep}</span>`).join('')}<span class="chip">${esc(S.hi.split(',')[0])}, insured, on orders ${dol(S.hv)}+</span><span class="chip">${esc(S.lo)} under ${dol(S.hv)}</span></div></div>${S.tagPhoto?`<img src="${S.tagPhoto}" alt="Seller's timestamp photo" style="width:110px;height:82px;object-fit:cover;border-radius:8px;border:1px solid var(--line)">`:''}</div>
+ <p class="muted" style="margin:12px 0 0">Your payment is held until your order arrives. You're browsing as u/you. Reputation figures are sample data.</p></section>
+ <section class="crate">${live.map(i=>{const sold=i.status==='sold',inC=S.cart.includes(i.id),acc=S.offers.find(o=>o.itemId===i.id&&o.buyer==='you');
+  return `<article class="rec ${sold?'sold':''}">${i.photo?`<span class="glass"><img class="ph" src="${i.photo}" alt="${esc(head(i))}"></span>`:art(S.cat,i.hue)}<div class="in"><b>${esc(head(i))}</b><div class="specs">${specs(i).map(s=>`<span class="chip">${esc(s)}</span>`).join('')}</div>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="price">${money(i.price)}</span><span class="chip">${esc(i.grade)}</span></div>
+  ${acc?`<div class="muted">Your offer ${money(acc.amount)}: <b>${acc.status}</b></div>`:''}
+  ${sold?'<span class="chip" style="justify-self:start">Sold</span>':S.offerOpen===i.id?`<form class="offer" data-id="${i.id}"><input type="number" min="1" placeholder="Your offer $" aria-label="Offer amount" required><button class="pri">Send</button></form>`:
+  `<div class="btns" style="${i.offers?'':'grid-template-columns:1fr'}"><button class="pri" data-a="buy" data-id="${i.id}" ${inC?'disabled':''}>${inC?'In cart':'Buy it now'}</button>${i.offers?`<button class="sec" data-a="offer" data-id="${i.id}" ${inC||acc?.status==='pending'?'disabled':''}>Make offer</button>`:''}</div>`}
+  </div></article>`}).join('')}</section>
+ <section class="card" id="cart"><div class="head"><h2>Your cart</h2><span class="chip">One box, one shipping fee</span></div>
+ ${S.paid?`<p class="linkbox">Paid ${money(S.paid)} and your payment is on hold until delivery. The seller has your address and gets a label in one click. No DMs needed.</p>`:''}
+ ${S.cart.length?`<div class="list">${S.cart.map(id=>`<div class="line"><span>${esc(head(item(id)))}</span><span style="display:flex;gap:8px;align-items:center"><b>${money(cartPrice(id))}</b><button class="dan" data-a="rm" data-id="${id}">Remove</button></span></div>`).join('')}</div>
+ <div style="margin-top:12px"><div class="tot"><span>Items</span><span>${money(sub)}</span></div><div class="tot"><span>${esc(svc)}${svc===S.hi?' (insured)':''}</span><span>${money(sh)}</span></div><div class="tot" style="font-size:19px"><span>Total</span><span>${money(sub+sh)}</span></div></div>
+ <form id="payF"><div class="form"><input class="w" id="pN" placeholder="Full name" value="Jordan Lee" required><input class="w" id="pL" placeholder="Street address" value="88 Cedar Ave" required><input id="pC" placeholder="City" value="Austin" required><input id="pS" placeholder="State" value="TX" required><input id="pZ" placeholder="ZIP" value="78704" required inputmode="numeric"></div><button class="pri" style="width:100%">Pay ${money(sub+sh)} · held until delivery</button></form>`:'<p class="muted">Nothing here yet. Tap Buy it now on any listing.</p>'}
+ </section>`}
+function cartPrice(id){const o=S.offers.find(o=>o.itemId===id&&o.buyer==='you'&&o.status==='accepted');return o?o.amount:item(id).price}
+
+function toMachine(){const m=document.querySelector('.mach');if(!m)return;const y=m.getBoundingClientRect().top+window.scrollY-72;if(window.scrollY>y+4)try{window.scrollTo({top:Math.max(0,y),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}catch(e){window.scrollTo(0,Math.max(0,y))}}
+function render(){$('#app').innerHTML=S.view==='seller'?seller():buyer();$('#vSeller').setAttribute('aria-pressed',S.view==='seller');$('#vBuyer').setAttribute('aria-pressed',S.view==='buyer')}
+let tt;function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2200)}
+const trk=()=>'9400 1'+Array.from({length:3},()=>String(Math.floor(1000+Math.random()*9000))).join(' ')+' '+Math.floor(10+Math.random()*89);
+function copy(txt,msg){try{navigator.clipboard.writeText(txt).then(()=>toast(msg),()=>toast('Copy blocked. Select the text instead.'))}catch(e){toast('Copy blocked. Select the text instead.')}}
+
+$('#vSeller').onclick=()=>{S.view='seller';render()};
+$('#vBuyer').onclick=()=>{S.view='buyer';S.paid=null;render()};
+
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;if(S.building)return;const a=b.dataset.a,id=+b.dataset.id,q=S.quiz;
+ if(a!=='reset')S.resetArm=false;
+ if(a==='qcat'){q.cat=b.dataset.k;q.hi=q.lo=q.hv=null;const go=()=>{if(S.quiz.step===0&&S.quiz.cat){S.quiz.step=1;render();toMachine()}};if(window.POPUP_FAST){go();return}render();setTimeout(go,matchMedia('(prefers-reduced-motion: reduce)').matches?0:380);return}
+ else if(a==='qmode')q.mode=b.dataset.k;
+ else if(a==='qhi')q.hi=b.dataset.k;
+ else if(a==='qlo')q.lo=b.dataset.k;
+ else if(a==='qback'){q.step--;render();return toMachine()}
+ else if(a==='qplace'){const k=b.dataset.k;q.places=q.places.includes(k)?q.places.filter(x=>x!==k):[...q.places,k]}
+ else if(a==='stab')S.shareTab=b.dataset.k;
+ else if(a==='copyPost')return copy(post(S.shareTab),'Post copied');
+ else if(a==='qnext'){if(q.step===3){const z=$('#qZip');q.zip=z.value.trim()||'80302';q.hv=Math.max(1,+$('#qHv').value||HV(q.cat));q.samples=$('#qSamp').checked;
+  const done=()=>{S.building=false;startShop();render();window.scrollTo(0,0)};
+  if(window.POPUP_FAST)return done();
+  S.building=true;render();setTimeout(done,matchMedia('(prefers-reduced-motion: reduce)').matches?400:3300);return}else{q.step++;render();return toMachine()}}
+ else if(a==='reset'){if(!S.resetArm){S.resetArm=true}else{Object.assign(S,{cat:null,published:false,tagPhoto:null,tagOk:false,items:[],offers:[],orders:[],cart:[],draft:{},ocr:null,resetArm:false});S.quiz={step:0,cat:null,mode:'both',zip:S.zip||'80302',ship:null,samples:true,places:['reddit','facebook']}}}
+ else if(a==='sample'){S.tagPhoto=samplePhoto();S.tagOk=false}
+ else if(a==='publish'){if(!canPublish())return;S.published=true;toast('Shop is live. Link created.')}
+ else if(a==='copy')return copy('https://'+link(),'Link copied');
+ else if(a==='del'){S.items=S.items.filter(i=>i.id!==id);S.cart=S.cart.filter(c=>c!==id)}
+ else if(a==='accept'||a==='decline'){const o=S.offers.find(o=>o.id===id);o.status=a==='accept'?'accepted':'declined';
+  if(a==='accept'&&o.buyer!=='you'){item(o.itemId).status='sold';S.orders.push({id:++uid,buyer:o.buyer,addr:{name:'Riley Chen',line1:'19 Pine Ct',city:'Madison',st:'WI',zip:'53703'},items:[{itemId:o.itemId,price:o.amount}],status:'paid',tracking:''});toast('Accepted. Buyer paid, and the payment is on hold.')}
+  else if(a==='accept'){toast('Accepted. It\'s in the buyer\'s cart at the offer price.');if(!S.cart.includes(o.itemId))S.cart.push(o.itemId)}}
+ else if(a==='label'){const o=S.orders.find(o=>o.id===id);o.tracking=trk();o.status='labeled';toast('Label created')}
+ else if(a==='labelAll'){S.orders.filter(o=>o.status==='paid').forEach(o=>{o.tracking=trk();o.status='labeled'});toast('All labels created')}
+ else if(a==='ship'){S.orders.find(o=>o.id===id).status='shipped';toast('Buyer notified with tracking')}
+ else if(a==='deliver'){S.orders.find(o=>o.id===id).status='delivered';toast('Delivered. Funds released to you.')}
+ else if(a==='copyT')return copy(S.orders.find(o=>o.id===id).tracking,'Tracking copied');
+ else if(a==='buy'){S.cart.push(id);S.paid=null;toast('Added to cart')}
+ else if(a==='offer')S.offerOpen=id;
+ else if(a==='scanSample')return runOCR(sampleLabel(S.cat));
+ else if(a==='rm')S.cart=S.cart.filter(c=>c!==id);
+ render()});
+
+document.addEventListener('input',e=>{const el=e.target;if(el.id&&el.id.startsWith('n_'))S.draft[el.id.slice(2)]=el.value});
+document.addEventListener('change',e=>{const el=e.target;
+ if(el.id==='scanIn'&&el.files[0]){shrink(el.files[0]).then(runOCR,()=>toast('Couldn\'t open that photo'));return}
+ if(el.id&&el.id.startsWith('n_'))S.draft[el.id.slice(2)]=el.value;
+ if(el.id==='photoIn'&&el.files[0]){S.tagPhoto=URL.createObjectURL(el.files[0]);S.tagOk=false;render()}
+ else if(el.id==='tagOk'){S.tagOk=el.checked;render()}
+ else if(el.id==='qZip')S.quiz.zip=el.value.trim();
+ else if(el.id==='qHv'){S.quiz.hv=Math.max(1,+el.value||HV(S.quiz.cat));render()}
+ else if(el.id==='qSamp')S.quiz.samples=el.checked;
+ else if(el.dataset.f){const i=item(+el.dataset.id);if(el.dataset.f==='offers')i.offers=el.checked;else if(el.dataset.f==='grade')i.grade=el.value;else i.price=Math.max(0,+el.value||0);render()}});
+
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
+ if(f.id==='addF'){const it={id:++uid,offers:S.mode!=='bin',hue:Math.floor(Math.random()*360),status:'available',grade:$('#n_grade').value,price:Math.max(1,+$('#n_price').value)};
+  C().fields.forEach(fd=>it[fd.k]=$('#n_'+fd.k).value.trim());if(S.draft.photo)it.photo=S.draft.photo;S.items.push(it);S.draft={};S.ocr=null;toast('Listing added')}
+ else if(f.classList.contains('offer')){const id=+f.dataset.id,amt=+f.querySelector('input').value;S.offers=S.offers.filter(o=>!(o.itemId===id&&o.buyer==='you'));S.offers.push({id:++uid,itemId:id,buyer:'you',amount:amt,status:'pending'});S.offerOpen=null;toast('Offer sent. Switch to Seller to respond.')}
+ else if(f.id==='payF'){const total=S.cart.reduce((a,id)=>a+cartPrice(id),0)+ship(S.cart.length,S.cart.reduce((a,id)=>a+cartPrice(id),0));
+  S.orders.push({id:++uid,buyer:'you',addr:{name:$('#pN').value,line1:$('#pL').value,city:$('#pC').value,st:$('#pS').value,zip:$('#pZ').value},items:S.cart.map(id=>({itemId:id,price:cartPrice(id)})),status:'paid',tracking:''});
+  S.cart.forEach(id=>item(id).status='sold');S.cart=[];S.paid=total;toast('Paid. Payment held until delivery.')}
+ render()});
+
+render();
+}
+</script>
+</body>
+</html>
